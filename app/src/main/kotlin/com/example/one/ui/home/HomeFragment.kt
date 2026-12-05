@@ -1,6 +1,8 @@
 package com.example.one.ui.home
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,13 +16,26 @@ import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class HomeFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmpty: TextView
+    private lateinit var tvDateTime: TextView
     private lateinit var adapter: DiaryAdapter
     private val diaryList = mutableListOf<DiaryEntry>()
+
+    private val timeFormatter = SimpleDateFormat("yyyy年MM月dd日 EEEE HH:mm:ss", Locale.CHINA)
+    private val timeHandler = Handler(Looper.getMainLooper())
+    private val updateTimeRunnable = object : Runnable {
+        override fun run() {
+            tvDateTime.text = timeFormatter.format(Date())
+            timeHandler.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -35,6 +50,10 @@ class HomeFragment : Fragment() {
 
         recyclerView = view.findViewById(R.id.recyclerDiary)
         tvEmpty = view.findViewById(R.id.tvEmpty)
+        tvDateTime = view.findViewById(R.id.tvDateTime)
+
+        // 日期时间显示，每秒刷新一次
+        timeHandler.post(updateTimeRunnable)
         
         // 这里只找 fabAdd 这一个按钮
         val fabAdd = view.findViewById<FloatingActionButton>(R.id.fabAdd)
@@ -58,6 +77,11 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         loadData()
+    }
+
+    override fun onDestroyView() {
+        timeHandler.removeCallbacks(updateTimeRunnable)
+        super.onDestroyView()
     }
 
     private fun loadData() {
