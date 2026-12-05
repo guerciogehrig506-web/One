@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mobile_navigation"
+    app:startDestination="@+id/nav_home">
+
+    <!-- 首页 (日记列表) -->
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.example.one.ui.home.HomeFragment"
+        android:label="我的日记"
+        tools:layout="@layout/fragment_home">
+        
+        <!-- 定义跳转动作：从首页跳转到编辑页 -->
+        <action
+            android:id="@+id/action_home_to_edit"
+            app:destination="@id/nav_edit" />
+    </fragment>
+
+    <!-- 编辑页 (新建/修改日记) -->
+    <fragment
+        android:id="@+id/nav_edit"
+        android:name="com.example.one.ui.home.EditFragment"
+        android:label="写日记"
+        tools:layout="@layout/fragment_edit" />
+
+</navigation>

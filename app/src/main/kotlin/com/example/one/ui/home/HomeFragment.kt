@@ -1,0 +1,86 @@
+package com.example.one.ui.home
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.fragment.app.Fragment
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.example.one.R
+import com.example.one.data.DiaryEntry
+import com.example.one.data.DiaryStore
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+
+class HomeFragment : Fragment() {
+
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var tvEmpty: TextView
+    private lateinit var adapter: DiaryAdapter
+    private val diaryList = mutableListOf<DiaryEntry>()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View? {
+        return inflater.inflate(R.layout.fragment_home, container, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        recyclerView = view.findViewById(R.id.recyclerDiary)
+        tvEmpty = view.findViewById(R.id.tvEmpty)
+        
+        // 这里只找 fabAdd 这一个按钮
+        val fabAdd = view.findViewById<FloatingActionButton>(R.id.fabAdd)
+
+        adapter = DiaryAdapter(diaryList, onClick = { entry ->
+            val bundle = Bundle().apply { putLong("diaryId", entry.id) }
+            findNavController().navigate(R.id.action_home_to_edit, bundle)
+        }, onLongClick = { entry ->
+            showDeleteDialog(entry)
+        })
+
+        recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        recyclerView.adapter = adapter
+
+        // 只给这个唯一的加号按钮设置跳转
+        fabAdd.setOnClickListener {
+            findNavController().navigate(R.id.action_home_to_edit)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        loadData()
+    }
+
+    private fun loadData() {
+        diaryList.clear()
+        diaryList.addAll(DiaryStore.loadAll(requireContext()))
+        adapter.notifyDataSetChanged()
+        
+        if (diaryList.isEmpty()) {
+            tvEmpty.visibility = View.VISIBLE
+        } else {
+            tvEmpty.visibility = View.GONE
+        }
+    }
+
+    private fun showDeleteDialog(entry: DiaryEntry) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("删除日记")
+            .setMessage("确定要删除这篇日记吗？")
+            .setPositiveButton("删除") { _, _ ->
+                DiaryStore.delete(requireContext(), entry.id)
+                loadData()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+}
