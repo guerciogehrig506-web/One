@@ -36,6 +36,8 @@ class MainActivity : AppCompatActivity() {
             ), drawerLayout
         )
         setupActionBarWithNavController(navController, appBarConfiguration)
+        // 极简风格：Toolbar 只保留导航图标，不显示标题
+        supportActionBar?.setDisplayShowTitleEnabled(false)
         navView.setupWithNavController(navController)
     }
 

@@ -17,6 +17,7 @@ import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.text.SimpleDateFormat
+import java.time.LocalTime
 import java.util.Date
 import java.util.Locale
 
@@ -24,6 +25,7 @@ class HomeFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmpty: TextView
+    private lateinit var tvGreeting: TextView
     private lateinit var tvDateTime: TextView
     private lateinit var adapter: DiaryAdapter
     private val diaryList = mutableListOf<DiaryEntry>()
@@ -32,9 +34,17 @@ class HomeFragment : Fragment() {
     private val timeHandler = Handler(Looper.getMainLooper())
     private val updateTimeRunnable = object : Runnable {
         override fun run() {
+            tvGreeting.text = greetingFor(LocalTime.now().hour)
             tvDateTime.text = timeFormatter.format(Date())
             timeHandler.postDelayed(this, 1000L)
         }
+    }
+
+    private fun greetingFor(hour: Int): String = when (hour) {
+        in 5..11 -> "早上好"
+        in 12..17 -> "下午好"
+        in 18..22 -> "晚上好"
+        else -> "夜深了"
     }
 
     override fun onCreateView(
@@ -50,6 +60,7 @@ class HomeFragment : Fragment() {
 
         recyclerView = view.findViewById(R.id.recyclerDiary)
         tvEmpty = view.findViewById(R.id.tvEmpty)
+        tvGreeting = view.findViewById(R.id.tvGreeting)
         tvDateTime = view.findViewById(R.id.tvDateTime)
 
         // 日期时间显示，每秒刷新一次

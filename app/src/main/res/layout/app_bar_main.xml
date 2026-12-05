@@ -5,18 +5,24 @@
      xmlns:tools="http://schemas.android.com/tools"
      android:layout_height="match_parent"
      android:layout_width="match_parent"
+     android:background="@color/bg"
      tools:context=".MainActivity">
 
     <com.google.android.material.appbar.AppBarLayout
          android:layout_height="wrap_content"
          android:layout_width="match_parent"
-         android:theme="@style/Theme.AppTheme.AppBarOverlay">
+         android:background="@color/bg"
+         android:stateListAnimator="@null"
+         android:theme="@style/Theme.AppTheme.AppBarOverlay"
+         app:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
              android:layout_height="?attr/actionBarSize"
              android:layout_width="match_parent"
-             android:background="?attr/colorPrimary"
+             android:background="@color/bg"
              app:popupTheme="@style/Theme.AppTheme.PopupOverlay"
+             app:titleTextAppearance="@style/TextAppearance.App.Toolbar.Title"
+             app:titleTextColor="@color/text_primary"
              android:id="@+id/toolbar" />
 
     </com.google.android.material.appbar.AppBarLayout>
