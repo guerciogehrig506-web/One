@@ -8,5 +8,6 @@ data class DiaryEntry(
     var mood: String = "",
     var weather: String = "",
     var tags: String = "",
-    var favorite: Boolean = false
+    var favorite: Boolean = false,
+    var deleted: Boolean = false
 )

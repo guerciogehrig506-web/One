@@ -10,7 +10,7 @@ object DiaryStore {
 
     private fun file(context: Context) = File(context.filesDir, FILE_NAME)
 
-    fun loadAll(context: Context): MutableList<DiaryEntry> {
+    fun loadAll(context: Context, includeDeleted: Boolean = false): MutableList<DiaryEntry> {
         val f = file(context)
         if (!f.exists()) return mutableListOf()
         val text = f.readText()
@@ -19,6 +19,8 @@ object DiaryStore {
         val list = mutableListOf<DiaryEntry>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
+            val deleted = o.optBoolean("deleted")
+            if (deleted && !includeDeleted) continue
             list.add(
                 DiaryEntry(
                     id = o.optLong("id"),
@@ -28,7 +30,8 @@ object DiaryStore {
                     mood = o.optString("mood"),
                     weather = o.optString("weather"),
                     tags = o.optString("tags"),
-                    favorite = o.optBoolean("favorite")
+                    favorite = o.optBoolean("favorite"),
+                    deleted = deleted
                 )
             )
         }
@@ -48,19 +51,35 @@ object DiaryStore {
             o.put("weather", e.weather)
             o.put("tags", e.tags)
             o.put("favorite", e.favorite)
+            o.put("deleted", e.deleted)
             arr.put(o)
         }
         file(context).writeText(arr.toString())
     }
 
     fun add(context: Context, entry: DiaryEntry) {
-        val list = loadAll(context)
+        val list = loadAll(context, includeDeleted = true)
         list.add(entry)
         saveAll(context, list)
     }
 
+    /** 软删除：移入回收站 */
     fun delete(context: Context, id: Long) {
-        val list = loadAll(context)
+        val list = loadAll(context, includeDeleted = true)
+        list.firstOrNull { it.id == id }?.deleted = true
+        saveAll(context, list)
+    }
+
+    /** 从回收站恢复 */
+    fun restore(context: Context, id: Long) {
+        val list = loadAll(context, includeDeleted = true)
+        list.firstOrNull { it.id == id }?.deleted = false
+        saveAll(context, list)
+    }
+
+    /** 彻底删除单条 */
+    fun purge(context: Context, id: Long) {
+        val list = loadAll(context, includeDeleted = true)
         list.removeAll { it.id == id }
         saveAll(context, list)
     }

@@ -64,4 +64,18 @@
         android:label="我的"
         tools:layout="@layout/fragment_settings" />
 
+    <!-- 收藏 / 标签筛选 / 回收站 列表 -->
+    <fragment
+        android:id="@+id/nav_diary_list"
+        android:name="com.example.one.ui.diarylist.DiaryListFragment"
+        android:label="日记列表"
+        tools:layout="@layout/fragment_diary_list" />
+
+    <!-- 标签总览 -->
+    <fragment
+        android:id="@+id/nav_tags"
+        android:name="com.example.one.ui.diarylist.TagListFragment"
+        android:label="标签"
+        tools:layout="@layout/fragment_tag_list" />
+
 </navigation>

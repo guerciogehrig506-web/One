@@ -1,8 +1,14 @@
 package com.example.one
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -13,6 +19,7 @@ import androidx.core.view.updatePadding
 import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.one.databinding.ActivityMainBinding
+import com.example.one.settings.Prefs
 
 class MainActivity : AppCompatActivity() {
 
@@ -21,6 +28,18 @@ class MainActivity : AppCompatActivity() {
     private val topLevelDestinations = setOf(
         R.id.nav_home, R.id.nav_calendar, R.id.nav_stats, R.id.nav_settings
     )
+
+    override fun attachBaseContext(newBase: Context) {
+        val scale = Prefs.get(newBase).getFloat(Prefs.KEY_FONT_SCALE, 1f)
+        if (scale == 1f) {
+            super.attachBaseContext(newBase)
+        } else {
+            val config = Configuration(newBase.resources.configuration).apply {
+                fontScale = scale
+            }
+            super.attachBaseContext(newBase.createConfigurationContext(config))
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,26 +50,30 @@ class MainActivity : AppCompatActivity() {
         val navController = findNavController(R.id.nav_host_fragment_content_main)
         binding.bottomNav.setupWithNavController(navController)
 
-        // 详情/写日记为全屏页面，隐藏底部导航
+        // 详情/写日记等二级页面隐藏底部导航
         navController.addOnDestinationChangedListener { _, destination, _ ->
             binding.bottomNav.isVisible = destination.id in topLevelDestinations
             ViewCompat.requestApplyInsets(binding.root)
         }
 
         setupImmersiveSystemBars()
+        requestUnlockIfNeeded()
     }
 
     /**
-     * 沉浸式系统栏：系统栏透明、图标深色；
-     * 顶部按状态栏高度留白，底部按导航栏高度留白，避免内容被遮挡。
+     * 沉浸式系统栏：系统栏透明，图标颜色随深浅色模式切换；
+     * 顶部按状态栏高度留白，底部按导航栏高度留白。
      */
     private fun setupImmersiveSystemBars() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
+
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = !isNight
+            isAppearanceLightNavigationBars = !isNight
         }
 
         val navHost = findViewById<View>(R.id.nav_host_fragment_content_main)
@@ -67,4 +90,41 @@ class MainActivity : AppCompatActivity() {
             insets
         }
     }
+
+    private fun requestUnlockIfNeeded() {
+        val prefs = Prefs.get(this)
+        if (!prefs.getBoolean(Prefs.KEY_LOCK_ENABLED, false)) return
+        if (LockState.unlocked) return
+        val pin = prefs.getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
+        if (pin.isEmpty()) return
+
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "请输入 4 位密码"
+            setPadding(48, 32, 48, 16)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("解锁日记本")
+            .setView(input)
+            .setCancelable(false)
+            .setPositiveButton("解锁", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (input.text.toString() == pin) {
+                    LockState.unlocked = true
+                    dialog.dismiss()
+                } else {
+                    input.error = "密码错误"
+                }
+            }
+        }
+        dialog.show()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+    }
+}
+
+/** 进程内解锁状态：应用被系统回收后会自动重新上锁 */
+object LockState {
+    var unlocked: Boolean = false
 }

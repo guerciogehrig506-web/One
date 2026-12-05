@@ -107,7 +107,7 @@ class DetailFragment : Fragment() {
 
     private fun toggleFavorite() {
         val e = entry ?: return
-        val all = DiaryStore.loadAll(requireContext())
+        val all = DiaryStore.loadAll(requireContext(), includeDeleted = true)
         val index = all.indexOfFirst { it.id == e.id }
         if (index == -1) return
         all[index].favorite = !all[index].favorite
@@ -149,7 +149,7 @@ class DetailFragment : Fragment() {
     private fun confirmDelete() {
         AlertDialog.Builder(requireContext())
             .setTitle("删除日记")
-            .setMessage("确定要删除这篇日记吗？")
+            .setMessage("将移入回收站，可稍后恢复。")
             .setPositiveButton("删除") { _, _ ->
                 DiaryStore.delete(requireContext(), diaryId)
                 findNavController().navigateUp()

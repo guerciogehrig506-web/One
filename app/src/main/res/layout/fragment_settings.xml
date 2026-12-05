@@ -10,153 +10,413 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="24dp">
 
-        <TextView
+        <!-- 顶部标题 + 设置入口 -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:paddingBottom="16dp"
-            android:text="我的"
-            android:textColor="@color/text_primary"
-            android:textSize="28sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            style="@style/SettingsSectionTitle"
-            android:text="偏好设置" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="我的"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/SettingsCard">
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="设置"
+                android:src="@drawable/ic_settings"
+                app:tint="@color/text_primary" />
+        </LinearLayout>
+
+        <!-- 个人信息 -->
+        <LinearLayout
+            android:id="@+id/profileArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_avatar"
+                android:contentDescription="头像"
+                android:padding="17dp"
+                android:src="@drawable/ic_pencil"
+                app:tint="@color/accent_dark" />
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="时间显示到秒"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="首页日期时间是否显示秒数"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchSeconds"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            style="@style/SettingsSectionTitle"
-            android:text="数据" />
-
-        <com.google.android.material.card.MaterialCardView
-            style="@style/SettingsCard">
-
-            <LinearLayout
-                android:id="@+id/rowClearDiaries"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvNickname"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="清空所有日记"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="未命名"
                     android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvSignature"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="删除本机保存的全部日记，不可恢复"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="写日记，是在整理自己"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
-        <TextView
-            style="@style/SettingsSectionTitle"
-            android:text="关于" />
+        <!-- 数据概览 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
 
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="记录天数"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvDays"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="0 天"
+                        android:textColor="@color/text_primary"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="日记总数"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvTotal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="0 篇"
+                        android:textColor="@color/text_primary"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/SettingsCard"
+                android:layout_width="0dp"
+                android:layout_weight="1">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="连续记录"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvStreak"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="0 天"
+                        android:textColor="@color/text_primary"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 日记管理 -->
         <com.google.android.material.card.MaterialCardView
-            style="@style/SettingsCard">
+            style="@style/SettingsCard"
+            android:layout_marginTop="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingBottom="10dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="4dp"
+                    android:text="日记管理"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/mgAll"
+                        style="@style/ManagementEntry"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="应用名称"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:layout_weight="1">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="One"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
-                </LinearLayout>
+                        <ImageView
+                            style="@style/ManagementIcon"
+                            android:contentDescription="全部日记"
+                            android:src="@drawable/ic_book" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:orientation="horizontal">
+                        <TextView
+                            style="@style/ManagementLabel"
+                            android:text="全部日记" />
+                    </LinearLayout>
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/mgFavorites"
+                        style="@style/ManagementEntry"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="版本"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:layout_weight="1">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="1.0"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        <ImageView
+                            style="@style/ManagementIcon"
+                            android:contentDescription="收藏"
+                            android:src="@drawable/ic_star" />
+
+                        <TextView
+                            style="@style/ManagementLabel"
+                            android:text="收藏" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/mgTags"
+                        style="@style/ManagementEntry"
+                        android:layout_width="0dp"
+                        android:layout_weight="1">
+
+                        <ImageView
+                            style="@style/ManagementIcon"
+                            android:contentDescription="标签"
+                            android:src="@drawable/ic_tag" />
+
+                        <TextView
+                            style="@style/ManagementLabel"
+                            android:text="标签" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/mgTrash"
+                        style="@style/ManagementEntry"
+                        android:layout_width="0dp"
+                        android:layout_weight="1">
+
+                        <ImageView
+                            style="@style/ManagementIcon"
+                            android:contentDescription="回收站"
+                            android:src="@drawable/ic_trash" />
+
+                        <TextView
+                            style="@style/ManagementLabel"
+                            android:text="回收站" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <!-- 偏好设置 -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/SettingsCard"
+            android:layout_marginTop="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="10dp"
+                    android:text="偏好设置"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowFont"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="字体大小"
+                        android:src="@drawable/ic_font" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="字体大小" />
+
+                    <TextView
+                        android:id="@+id/tvFontStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="中" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowLock"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="密码锁"
+                        android:src="@drawable/ic_lock" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="密码锁" />
+
+                    <TextView
+                        android:id="@+id/tvLockStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="未开启" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowReminder"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="提醒时间"
+                        android:src="@drawable/ic_clock" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="提醒时间" />
+
+                    <TextView
+                        android:id="@+id/tvReminderStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="未设置" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowDark"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="深色模式"
+                        android:src="@drawable/ic_moon" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="深色模式" />
+
+                    <TextView
+                        android:id="@+id/tvDarkStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="跟随系统" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvVersion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="end"
+            android:textColor="@color/text_tertiary"
+            android:textSize="12sp" />
 
     </LinearLayout>
 </ScrollView>

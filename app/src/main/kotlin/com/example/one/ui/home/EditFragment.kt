@@ -139,7 +139,7 @@ class EditFragment : Fragment() {
 
         val existing = existingEntry
         if (existing != null) {
-            val all = DiaryStore.loadAll(requireContext())
+            val all = DiaryStore.loadAll(requireContext(), includeDeleted = true)
             val index = all.indexOfFirst { it.id == diaryId }
             if (index != -1) {
                 all[index].title = title

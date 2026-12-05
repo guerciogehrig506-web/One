@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式配色：低饱和青绿 + 深灰底 -->
+    <color name="bg">#15181A</color>
+    <color name="card">#1E2225</color>
+    <color name="border">#2B3033</color>
+    <color name="text_primary">#ECE9E2</color>
+    <color name="text_secondary">#A3A099</color>
+    <color name="text_tertiary">#77746D</color>
+    <color name="accent">#6FA79B</color>
+    <color name="accent_dark">#8FC2B5</color>
+    <color name="accent_soft">#24322E</color>
+    <color name="capsule">#262A2D</color>
+</resources>

@@ -115,7 +115,7 @@ class HomeFragment : Fragment() {
     private fun showDeleteDialog(entry: DiaryEntry) {
         AlertDialog.Builder(requireContext())
             .setTitle("删除日记")
-            .setMessage("确定要删除这篇日记吗？")
+            .setMessage("将移入回收站，可稍后恢复。")
             .setPositiveButton("删除") { _, _ ->
                 DiaryStore.delete(requireContext(), entry.id)
                 loadData()
