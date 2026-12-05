@@ -24,7 +24,11 @@ object DiaryStore {
                     id = o.optLong("id"),
                     title = o.optString("title"),
                     content = o.optString("content"),
-                    createdAt = o.optLong("createdAt")
+                    createdAt = o.optLong("createdAt"),
+                    mood = o.optString("mood"),
+                    weather = o.optString("weather"),
+                    tags = o.optString("tags"),
+                    favorite = o.optBoolean("favorite")
                 )
             )
         }
@@ -40,6 +44,10 @@ object DiaryStore {
             o.put("title", e.title)
             o.put("content", e.content)
             o.put("createdAt", e.createdAt)
+            o.put("mood", e.mood)
+            o.put("weather", e.weather)
+            o.put("tags", e.tags)
+            o.put("favorite", e.favorite)
             arr.put(o)
         }
         file(context).writeText(arr.toString())

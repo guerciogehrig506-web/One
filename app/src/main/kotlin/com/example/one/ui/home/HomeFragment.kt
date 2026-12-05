@@ -17,9 +17,7 @@ import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
 import com.example.one.ui.settings.SettingsFragment
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.text.SimpleDateFormat
-import java.time.LocalTime
 import java.util.Date
 import java.util.Locale
 
@@ -27,36 +25,25 @@ class HomeFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmpty: TextView
-    private lateinit var tvGreeting: TextView
-    private lateinit var tvDateTime: TextView
+    private lateinit var tvSubtitle: TextView
+    private lateinit var tvClock: TextView
     private lateinit var adapter: DiaryAdapter
     private val diaryList = mutableListOf<DiaryEntry>()
 
-    private val timeFormatter = SimpleDateFormat("yyyy年MM月dd日 EEEE HH:mm:ss", Locale.CHINA)
-    private val timeFormatterNoSeconds = SimpleDateFormat("yyyy年MM月dd日 EEEE HH:mm", Locale.CHINA)
+    private val dayKeyFormat = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
+    private val headerDateFormat = SimpleDateFormat("M月d日 EEEE", Locale.CHINA)
+    private val clockSeconds = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    private val clockMinutes = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val timeHandler = Handler(Looper.getMainLooper())
     private val updateTimeRunnable = object : Runnable {
         override fun run() {
-            tvGreeting.text = greetingFor(LocalTime.now().hour)
-            tvDateTime.text = currentTimeText()
+            val prefs = requireContext().getSharedPreferences(
+                SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE
+            )
+            val showSeconds = prefs.getBoolean(SettingsFragment.KEY_SHOW_SECONDS, true)
+            tvClock.text = (if (showSeconds) clockSeconds else clockMinutes).format(Date())
             timeHandler.postDelayed(this, 1000L)
         }
-    }
-
-    private fun currentTimeText(): String {
-        val prefs = requireContext().getSharedPreferences(
-            SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE
-        )
-        val showSeconds = prefs.getBoolean(SettingsFragment.KEY_SHOW_SECONDS, true)
-        val formatter = if (showSeconds) timeFormatter else timeFormatterNoSeconds
-        return formatter.format(Date())
-    }
-
-    private fun greetingFor(hour: Int): String = when (hour) {
-        in 5..11 -> "早上好"
-        in 12..17 -> "下午好"
-        in 18..22 -> "晚上好"
-        else -> "夜深了"
     }
 
     override fun onCreateView(
@@ -72,18 +59,14 @@ class HomeFragment : Fragment() {
 
         recyclerView = view.findViewById(R.id.recyclerDiary)
         tvEmpty = view.findViewById(R.id.tvEmpty)
-        tvGreeting = view.findViewById(R.id.tvGreeting)
-        tvDateTime = view.findViewById(R.id.tvDateTime)
+        tvSubtitle = view.findViewById(R.id.tvSubtitle)
+        tvClock = view.findViewById(R.id.tvClock)
 
-        // 日期时间显示，每秒刷新一次
         timeHandler.post(updateTimeRunnable)
-        
-        // 这里只找 fabAdd 这一个按钮
-        val fabAdd = view.findViewById<FloatingActionButton>(R.id.fabAdd)
 
         adapter = DiaryAdapter(diaryList, onClick = { entry ->
             val bundle = Bundle().apply { putLong("diaryId", entry.id) }
-            findNavController().navigate(R.id.action_home_to_edit, bundle)
+            findNavController().navigate(R.id.action_home_to_detail, bundle)
         }, onLongClick = { entry ->
             showDeleteDialog(entry)
         })
@@ -91,8 +74,7 @@ class HomeFragment : Fragment() {
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
         recyclerView.adapter = adapter
 
-        // 只给这个唯一的加号按钮设置跳转
-        fabAdd.setOnClickListener {
+        view.findViewById<View>(R.id.btnWrite).setOnClickListener {
             findNavController().navigate(R.id.action_home_to_edit)
         }
     }
@@ -111,12 +93,23 @@ class HomeFragment : Fragment() {
         diaryList.clear()
         diaryList.addAll(DiaryStore.loadAll(requireContext()))
         adapter.notifyDataSetChanged()
-        
-        if (diaryList.isEmpty()) {
-            tvEmpty.visibility = View.VISIBLE
-        } else {
-            tvEmpty.visibility = View.GONE
+        tvEmpty.visibility = if (diaryList.isEmpty()) View.VISIBLE else View.GONE
+        updateHeader()
+    }
+
+    private fun updateHeader() {
+        val now = Date()
+        val days = diaryList.map { dayKeyFormat.format(Date(it.createdAt)) }.distinct().size
+        val todayKey = dayKeyFormat.format(now)
+        val todayWeather = diaryList.firstOrNull {
+            dayKeyFormat.format(Date(it.createdAt)) == todayKey && it.weather.isNotBlank()
+        }?.weather
+        val text = buildString {
+            append(headerDateFormat.format(now))
+            if (!todayWeather.isNullOrBlank()) append(" · ").append(todayWeather)
+            append(" · 已记录 ").append(days).append(" 天")
         }
+        tvSubtitle.text = text
     }
 
     private fun showDeleteDialog(entry: DiaryEntry) {

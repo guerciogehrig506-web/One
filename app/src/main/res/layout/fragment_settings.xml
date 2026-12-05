@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="4dp"
             android:paddingBottom="16dp"
-            android:text="设置"
+            android:text="我的"
             android:textColor="@color/text_primary"
             android:textSize="28sp"
             android:textStyle="bold" />

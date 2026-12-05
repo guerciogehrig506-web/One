@@ -18,9 +18,10 @@ class DiaryAdapter(
 ) : RecyclerView.Adapter<DiaryAdapter.ViewHolder>() {
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvDay: TextView = view.findViewById(R.id.tvDay)
         val tvTitle: TextView = view.findViewById(R.id.tvTitle)
         val tvContent: TextView = view.findViewById(R.id.tvContent)
-        val tvDate: TextView = view.findViewById(R.id.tvDate)
+        val tvMood: TextView = view.findViewById(R.id.tvMood)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -30,11 +31,15 @@ class DiaryAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val entry = items[position]
+        holder.tvDay.text = SimpleDateFormat("MM.dd", Locale.getDefault()).format(Date(entry.createdAt))
         holder.tvTitle.text = if (entry.title.isBlank()) "无标题" else entry.title
         holder.tvContent.text = entry.content
-
-        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        holder.tvDate.text = sdf.format(Date(entry.createdAt))
+        if (entry.mood.isBlank()) {
+            holder.tvMood.visibility = View.GONE
+        } else {
+            holder.tvMood.visibility = View.VISIBLE
+            holder.tvMood.text = entry.mood
+        }
 
         holder.itemView.setOnClickListener { onClick(entry) }
         holder.itemView.setOnLongClickListener {

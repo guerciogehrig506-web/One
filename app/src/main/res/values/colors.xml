@@ -7,9 +7,10 @@
     <color name="text_primary">#1E1E1C</color>
     <color name="text_secondary">#8F8B80</color>
     <color name="text_tertiary">#B9B3A6</color>
-    <color name="accent">#A3B494</color>
-    <color name="accent_dark">#8DA07F</color>
-    <color name="accent_soft">#E3EADD</color>
+    <color name="accent">#6FA79B</color>
+    <color name="accent_dark">#4E8A7E</color>
+    <color name="accent_soft">#E0EEE9</color>
+    <color name="capsule">#EFEDE6</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

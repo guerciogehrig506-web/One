@@ -9,14 +9,39 @@
     <fragment
         android:id="@+id/nav_home"
         android:name="com.example.one.ui.home.HomeFragment"
-        android:label="我的日记"
+        android:label="今日"
         tools:layout="@layout/fragment_home">
-        
-        <!-- 定义跳转动作：从首页跳转到编辑页 -->
+
         <action
             android:id="@+id/action_home_to_edit"
-            app:destination="@id/nav_edit" />
+            app:destination="@id/nav_edit"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/fade_out" />
+
+        <action
+            android:id="@+id/action_home_to_detail"
+            app:destination="@id/nav_detail"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/fade_out" />
     </fragment>
+
+    <!-- 日历 -->
+    <fragment
+        android:id="@+id/nav_calendar"
+        android:name="com.example.one.ui.calendar.CalendarFragment"
+        android:label="日历"
+        tools:layout="@layout/fragment_calendar" />
+
+    <!-- 情绪统计 -->
+    <fragment
+        android:id="@+id/nav_stats"
+        android:name="com.example.one.ui.stats.StatsFragment"
+        android:label="统计"
+        tools:layout="@layout/fragment_stats" />
 
     <!-- 编辑页 (新建/修改日记) -->
     <fragment
@@ -25,11 +50,18 @@
         android:label="写日记"
         tools:layout="@layout/fragment_edit" />
 
-    <!-- 设置页 -->
+    <!-- 日记详情 -->
+    <fragment
+        android:id="@+id/nav_detail"
+        android:name="com.example.one.ui.detail.DetailFragment"
+        android:label="日记"
+        tools:layout="@layout/fragment_detail" />
+
+    <!-- 我的 (设置) -->
     <fragment
         android:id="@+id/nav_settings"
         android:name="com.example.one.ui.settings.SettingsFragment"
-        android:label="设置"
+        android:label="我的"
         tools:layout="@layout/fragment_settings" />
 
 </navigation>

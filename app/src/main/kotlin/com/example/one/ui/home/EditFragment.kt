@@ -1,12 +1,14 @@
 package com.example.one.ui.home
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.one.R
@@ -17,8 +19,15 @@ class EditFragment : Fragment() {
 
     private lateinit var etTitle: EditText
     private lateinit var etContent: EditText
+    private lateinit var chipWeather: TextView
+    private lateinit var chipMood: TextView
+    private lateinit var chipTags: TextView
+
     private var diaryId: Long = -1L
     private var existingEntry: DiaryEntry? = null
+    private var weather = ""
+    private var mood = ""
+    private var tags = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -33,46 +42,121 @@ class EditFragment : Fragment() {
 
         etTitle = view.findViewById(R.id.etTitle)
         etContent = view.findViewById(R.id.etContent)
-        val btnSave = view.findViewById<Button>(R.id.btnSave)
+        chipWeather = view.findViewById(R.id.chipWeather)
+        chipMood = view.findViewById(R.id.chipMood)
+        chipTags = view.findViewById(R.id.chipTags)
 
         // 如果有传过来的 diaryId，说明是编辑模式
         diaryId = arguments?.getLong("diaryId", -1L) ?: -1L
         if (diaryId != -1L) {
-            val all = DiaryStore.loadAll(requireContext())
-            existingEntry = all.find { it.id == diaryId }
+            existingEntry = DiaryStore.loadAll(requireContext()).find { it.id == diaryId }
             existingEntry?.let {
                 etTitle.setText(it.title)
                 etContent.setText(it.content)
+                weather = it.weather
+                mood = it.mood
+                tags = it.tags
             }
         }
+        view.findViewById<TextView>(R.id.tvNavTitle).text =
+            if (existingEntry != null) "编辑日记" else "新建日记"
+        refreshChips()
 
-        // 保存按钮逻辑
-        btnSave.setOnClickListener {
-            val title = etTitle.text.toString().trim()
-            val content = etContent.text.toString().trim()
-
-            if (title.isEmpty() && content.isEmpty()) {
-                Toast.makeText(requireContext(), "内容不能为空", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (existingEntry != null) {
-                // 编辑已有日记：修改后重新保存
-                val all = DiaryStore.loadAll(requireContext())
-                val index = all.indexOfFirst { it.id == diaryId }
-                if (index != -1) {
-                    all[index].title = title
-                    all[index].content = content
-                    DiaryStore.saveAll(requireContext(), all)
-                }
-            } else {
-                // 新建日记
-                val entry = DiaryEntry(title = title, content = content)
-                DiaryStore.add(requireContext(), entry)
-            }
-
-            Toast.makeText(requireContext(), "保存成功", Toast.LENGTH_SHORT).show()
-            findNavController().navigateUp() // 返回上一页
+        view.findViewById<View>(R.id.btnCancel).setOnClickListener {
+            findNavController().navigateUp()
         }
+        view.findViewById<View>(R.id.btnSave).setOnClickListener { save() }
+
+        chipWeather.setOnClickListener {
+            showSingleChoice("天气", arrayOf("晴", "多云", "阴", "雨", "雪")) { weather = it; refreshChips() }
+        }
+        chipMood.setOnClickListener {
+            showSingleChoice("心情", arrayOf("平静", "专注", "放松", "焦虑", "低落")) { mood = it; refreshChips() }
+        }
+        chipTags.setOnClickListener { showTagDialog() }
+
+        view.findViewById<View>(R.id.fmtTitle).setOnClickListener { insertMarker("## ") }
+        view.findViewById<View>(R.id.fmtList).setOnClickListener { insertMarker("• ") }
+        view.findViewById<View>(R.id.fmtTodo).setOnClickListener { insertMarker("☐ ") }
+        view.findViewById<View>(R.id.fmtQuote).setOnClickListener { insertMarker("> ") }
+    }
+
+    private fun refreshChips() {
+        chipWeather.text = "天气 · " + weather.ifBlank { "未填写" }
+        chipMood.text = "心情 · " + mood.ifBlank { "未填写" }
+        chipTags.text = "标签 · " + tags.ifBlank { "未填写" }
+        chipWeather.setBackgroundResource(if (weather.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
+        chipMood.setBackgroundResource(if (mood.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
+        chipTags.setBackgroundResource(if (tags.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
+    }
+
+    private fun showSingleChoice(title: String, items: Array<String>, onSelect: (String) -> Unit) {
+        val options = items + "清除"
+        AlertDialog.Builder(requireContext())
+            .setTitle(title)
+            .setItems(options) { _, which ->
+                onSelect(if (which == options.lastIndex) "" else options[which])
+            }
+            .show()
+    }
+
+    private fun showTagDialog() {
+        val input = EditText(requireContext()).apply {
+            setText(tags)
+            hint = "多个标签用逗号或空格分隔"
+            inputType = InputType.TYPE_CLASS_TEXT
+            setPadding(48, 32, 48, 16)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("标签")
+            .setView(input)
+            .setPositiveButton("确定") { _, _ ->
+                tags = input.text.toString().trim()
+                refreshChips()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun insertMarker(marker: String) {
+        val start = etContent.selectionStart.coerceAtLeast(0)
+        val text = etContent.text
+        val needNewline = start > 0 && text[start - 1] != '\n'
+        val insert = (if (needNewline) "\n" else "") + marker
+        text.insert(start, insert)
+        etContent.setSelection(start + insert.length)
+        etContent.requestFocus()
+    }
+
+    private fun save() {
+        val title = etTitle.text.toString().trim()
+        val content = etContent.text.toString().trim()
+
+        if (title.isEmpty() && content.isEmpty()) {
+            Toast.makeText(requireContext(), "内容不能为空", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val existing = existingEntry
+        if (existing != null) {
+            val all = DiaryStore.loadAll(requireContext())
+            val index = all.indexOfFirst { it.id == diaryId }
+            if (index != -1) {
+                all[index].title = title
+                all[index].content = content
+                all[index].weather = weather
+                all[index].mood = mood
+                all[index].tags = tags
+                DiaryStore.saveAll(requireContext(), all)
+            }
+        } else {
+            DiaryStore.add(
+                requireContext(),
+                DiaryEntry(title = title, content = content, weather = weather, mood = mood, tags = tags)
+            )
+        }
+
+        Toast.makeText(requireContext(), "保存成功", Toast.LENGTH_SHORT).show()
+        findNavController().navigateUp()
     }
 }
