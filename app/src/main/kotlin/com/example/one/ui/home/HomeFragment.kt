@@ -8,7 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import com.example.one.ui.common.AppDialog
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -113,7 +113,7 @@ class HomeFragment : Fragment() {
     }
 
     private fun showDeleteDialog(entry: DiaryEntry) {
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("删除日记")
             .setMessage("将移入回收站，可稍后恢复。")
             .setPositiveButton("删除") { _, _ ->

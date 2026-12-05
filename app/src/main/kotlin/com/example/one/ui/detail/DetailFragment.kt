@@ -12,7 +12,7 @@ import android.widget.ImageView
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.example.one.ui.common.AppDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
@@ -147,7 +147,7 @@ class DetailFragment : Fragment() {
     }
 
     private fun confirmDelete() {
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("删除日记")
             .setMessage("将移入回收站，可稍后恢复。")
             .setPositiveButton("删除") { _, _ ->

@@ -1,19 +1,19 @@
 package com.example.one.ui.home
 
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import com.example.one.ui.common.AppDialog
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
+import com.google.android.material.textfield.TextInputEditText
 
 class EditFragment : Fragment() {
 
@@ -92,7 +92,7 @@ class EditFragment : Fragment() {
 
     private fun showSingleChoice(title: String, items: Array<String>, onSelect: (String) -> Unit) {
         val options = items + "清除"
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle(title)
             .setItems(options) { _, which ->
                 onSelect(if (which == options.lastIndex) "" else options[which])
@@ -101,17 +101,15 @@ class EditFragment : Fragment() {
     }
 
     private fun showTagDialog() {
-        val input = EditText(requireContext()).apply {
-            setText(tags)
-            hint = "多个标签用逗号或空格分隔"
-            inputType = InputType.TYPE_CLASS_TEXT
-            setPadding(48, 32, 48, 16)
-        }
-        AlertDialog.Builder(requireContext())
+        val container = layoutInflater.inflate(R.layout.dialog_text_input, null)
+        val input = container.findViewById<TextInputEditText>(R.id.edtInput)
+        input.setText(tags)
+        input.hint = "多个标签用逗号或空格分隔"
+        AppDialog.builder(requireContext())
             .setTitle("标签")
-            .setView(input)
+            .setView(container)
             .setPositiveButton("确定") { _, _ ->
-                tags = input.text.toString().trim()
+                tags = input.text?.toString()?.trim().orEmpty()
                 refreshChips()
             }
             .setNegativeButton("取消", null)

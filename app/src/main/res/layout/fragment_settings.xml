@@ -53,11 +53,16 @@
             android:orientation="horizontal">
 
             <ImageView
+                android:id="@+id/ivAvatar"
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:background="@drawable/bg_avatar"
-                android:contentDescription="头像"
+                android:clipToOutline="true"
+                android:clickable="true"
+                android:contentDescription="设置头像"
+                android:focusable="true"
                 android:padding="17dp"
+                android:scaleType="centerCrop"
                 android:src="@drawable/ic_pencil"
                 app:tint="@color/accent_dark" />
 

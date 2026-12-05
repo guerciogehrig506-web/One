@@ -8,12 +8,28 @@ android {
     namespace 'com.example.one'
     compileSdk 36
 
+    // 版本号自动跟随 Git 提交次数递增：versionName = 1.0.<提交数>
+    def gitCommitCount = {
+        try {
+            def stdout = new ByteArrayOutputStream()
+            exec {
+                commandLine 'git', 'rev-list', '--count', 'HEAD'
+                standardOutput = stdout
+            }
+            return stdout.toString().trim().toInteger()
+        } catch (Exception ignored) {
+            return 0
+        }
+    }()
+    def autoVersionCode = 1 + gitCommitCount
+    def autoVersionName = "1.0.${autoVersionCode}"
+
     defaultConfig {
         applicationId 'com.example.one'
         minSdk 31
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode autoVersionCode
+        versionName autoVersionName
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

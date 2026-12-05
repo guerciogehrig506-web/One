@@ -4,10 +4,8 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
-import android.text.InputType
 import android.view.View
 import android.view.WindowManager
-import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -20,6 +18,9 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.one.databinding.ActivityMainBinding
 import com.example.one.settings.Prefs
+import com.example.one.ui.common.AppDialog
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 
 class MainActivity : AppCompatActivity() {
 
@@ -98,24 +99,23 @@ class MainActivity : AppCompatActivity() {
         val pin = prefs.getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
         if (pin.isEmpty()) return
 
-        val input = EditText(this).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "请输入 4 位密码"
-            setPadding(48, 32, 48, 16)
-        }
-        val dialog = AlertDialog.Builder(this)
+        val container = layoutInflater.inflate(R.layout.dialog_pin, null)
+        val tilPin = container.findViewById<TextInputLayout>(R.id.tilPin)
+        val input = container.findViewById<TextInputEditText>(R.id.edtPin)
+        val dialog = AppDialog.builder(this)
             .setTitle("解锁日记本")
-            .setView(input)
+            .setMessage("请输入密码")
+            .setView(container)
             .setCancelable(false)
             .setPositiveButton("解锁", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (input.text.toString() == pin) {
+                if (input.text?.toString() == pin) {
                     LockState.unlocked = true
                     dialog.dismiss()
                 } else {
-                    input.error = "密码错误"
+                    tilPin.error = "密码错误"
                 }
             }
         }

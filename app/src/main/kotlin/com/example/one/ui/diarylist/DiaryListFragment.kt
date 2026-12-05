@@ -6,7 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import com.example.one.ui.common.AppDialog
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -95,7 +95,7 @@ class DiaryListFragment : Fragment() {
     }
 
     private fun showTrashActions(entry: DiaryEntry) {
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle(if (entry.title.isBlank()) "无标题" else entry.title)
             .setItems(arrayOf("恢复", "彻底删除")) { _, which ->
                 if (which == 0) {
@@ -109,7 +109,7 @@ class DiaryListFragment : Fragment() {
     }
 
     private fun confirmPurge(entry: DiaryEntry) {
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("彻底删除")
             .setMessage("删除后无法恢复，确定继续吗？")
             .setPositiveButton("删除") { _, _ ->

@@ -1,19 +1,18 @@
 package com.example.one.ui.settings
 
 import android.Manifest
-import android.app.TimePickerDialog
-import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
@@ -24,7 +23,14 @@ import com.example.one.R
 import com.example.one.data.DiaryStore
 import com.example.one.reminder.ReminderScheduler
 import com.example.one.settings.Prefs
+import com.example.one.ui.common.AppDialog
+import com.example.one.ui.common.AvatarStore
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -32,6 +38,7 @@ import java.util.Locale
 
 class SettingsFragment : Fragment() {
 
+    private lateinit var ivAvatar: ImageView
     private lateinit var tvNickname: TextView
     private lateinit var tvSignature: TextView
     private lateinit var tvDays: TextView
@@ -45,6 +52,17 @@ class SettingsFragment : Fragment() {
 
     private val dayKeyFormat = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
 
+    private val pickAvatar =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val ctx = context ?: return@registerForActivityResult
+            if (AvatarStore.save(ctx, uri)) {
+                loadAvatar()
+            } else {
+                Toast.makeText(ctx, "头像设置失败", Toast.LENGTH_SHORT).show()
+            }
+        }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -56,6 +74,7 @@ class SettingsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        ivAvatar = view.findViewById(R.id.ivAvatar)
         tvNickname = view.findViewById(R.id.tvNickname)
         tvSignature = view.findViewById(R.id.tvSignature)
         tvDays = view.findViewById(R.id.tvDays)
@@ -69,6 +88,7 @@ class SettingsFragment : Fragment() {
 
         view.findViewById<View>(R.id.btnSettings).setOnClickListener { showAbout() }
         view.findViewById<View>(R.id.profileArea).setOnClickListener { editProfile() }
+        ivAvatar.setOnClickListener { showAvatarSheet() }
 
         view.findViewById<View>(R.id.mgAll).setOnClickListener {
             requireActivity().findViewById<BottomNavigationView>(R.id.bottomNav)
@@ -97,6 +117,7 @@ class SettingsFragment : Fragment() {
         refreshProfile()
         refreshStats()
         refreshPreferenceStatus()
+        loadAvatar()
     }
 
     private fun prefs() = Prefs.get(requireContext())
@@ -105,6 +126,22 @@ class SettingsFragment : Fragment() {
         tvNickname.text = prefs().getString(Prefs.KEY_NICKNAME, "").orEmpty().ifBlank { "未命名" }
         tvSignature.text = prefs().getString(Prefs.KEY_SIGNATURE, "").orEmpty()
             .ifBlank { "写日记，是在整理自己" }
+    }
+
+    private fun loadAvatar() {
+        val bitmap = AvatarStore.load(requireContext())
+        if (bitmap != null) {
+            ivAvatar.setPadding(0, 0, 0, 0)
+            ivAvatar.imageTintList = null
+            ivAvatar.setImageBitmap(bitmap)
+        } else {
+            val pad = dp(17)
+            ivAvatar.setPadding(pad, pad, pad, pad)
+            ivAvatar.imageTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(requireContext(), R.color.accent_dark)
+            )
+            ivAvatar.setImageResource(R.drawable.ic_pencil)
+        }
     }
 
     private fun refreshStats() {
@@ -182,31 +219,40 @@ class SettingsFragment : Fragment() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun editProfile() {
-        val container = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(8), dp(24), 0)
-        }
-        val nameInput = EditText(requireContext()).apply {
-            hint = "昵称"
-            setText(prefs().getString(Prefs.KEY_NICKNAME, "").orEmpty())
-            setSingleLine()
-        }
-        val signatureInput = EditText(requireContext()).apply {
-            hint = "个人签名"
-            setText(prefs().getString(Prefs.KEY_SIGNATURE, "").orEmpty())
-            setSingleLine()
-        }
-        container.addView(nameInput)
-        container.addView(signatureInput)
+    private fun showAvatarSheet() {
+        val dialog = BottomSheetDialog(requireContext(), R.style.ThemeOverlay_App_BottomSheet)
+        val sheet = layoutInflater.inflate(R.layout.dialog_avatar_sheet, null)
+        dialog.setContentView(sheet)
 
-        AlertDialog.Builder(requireContext())
+        sheet.findViewById<View>(R.id.optPick).setOnClickListener {
+            dialog.dismiss()
+            pickAvatar.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        }
+        sheet.findViewById<View>(R.id.optReset).setOnClickListener {
+            dialog.dismiss()
+            AvatarStore.clear(requireContext())
+            loadAvatar()
+        }
+        sheet.findViewById<View>(R.id.optCancel).setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    private fun editProfile() {
+        val container = layoutInflater.inflate(R.layout.dialog_profile_edit, null)
+        val nameInput = container.findViewById<TextInputEditText>(R.id.edtNickname)
+        val signatureInput = container.findViewById<TextInputEditText>(R.id.edtSignature)
+        nameInput.setText(prefs().getString(Prefs.KEY_NICKNAME, "").orEmpty())
+        signatureInput.setText(prefs().getString(Prefs.KEY_SIGNATURE, "").orEmpty())
+
+        AppDialog.builder(requireContext())
             .setTitle("编辑个人信息")
             .setView(container)
             .setPositiveButton("保存") { _, _ ->
                 prefs().edit()
-                    .putString(Prefs.KEY_NICKNAME, nameInput.text.toString().trim())
-                    .putString(Prefs.KEY_SIGNATURE, signatureInput.text.toString().trim())
+                    .putString(Prefs.KEY_NICKNAME, nameInput.text?.toString()?.trim().orEmpty())
+                    .putString(Prefs.KEY_SIGNATURE, signatureInput.text?.toString()?.trim().orEmpty())
                     .apply()
                 refreshProfile()
             }
@@ -215,7 +261,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun showAbout() {
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("关于 One")
             .setMessage("极简日记本\n版本 ${appVersion()}")
             .setPositiveButton("知道了", null)
@@ -245,7 +291,7 @@ class SettingsFragment : Fragment() {
         val current = prefs().getFloat(Prefs.KEY_FONT_SCALE, 1f)
         val checked = scales.indexOfFirst { kotlin.math.abs(it - current) < 0.01f }
             .let { if (it == -1) 1 else it }
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("字体大小")
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 prefs().edit().putFloat(Prefs.KEY_FONT_SCALE, scales[which]).apply()
@@ -265,7 +311,7 @@ class SettingsFragment : Fragment() {
         )
         val current = prefs().getInt(Prefs.KEY_DARK_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         val checked = values.indexOf(current).let { if (it == -1) 0 else it }
-        AlertDialog.Builder(requireContext())
+        AppDialog.builder(requireContext())
             .setTitle("深色模式")
             .setSingleChoiceItems(labels, checked) { dialog, which ->
                 prefs().edit().putInt(Prefs.KEY_DARK_MODE, values[which]).apply()
@@ -286,71 +332,80 @@ class SettingsFragment : Fragment() {
     }
 
     private fun setNewPin() {
-        val input = pinInput()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle("设置密码锁")
-            .setMessage("设置 4 位数字密码，启动应用时需要输入")
-            .setView(input)
-            .setPositiveButton("开启", null)
-            .setNegativeButton("取消", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val pin = input.text.toString()
-                if (pin.length != 4) {
-                    input.error = "请输入 4 位数字"
-                } else {
-                    prefs().edit()
-                        .putBoolean(Prefs.KEY_LOCK_ENABLED, true)
-                        .putString(Prefs.KEY_LOCK_PIN, pin)
-                        .apply()
-                    com.example.one.LockState.unlocked = true
-                    dialog.dismiss()
-                    refreshPreferenceStatus()
-                }
+        showPinDialog(
+            title = "设置密码锁",
+            message = "设置 4 位数字密码，启动应用时需要输入",
+            positive = "开启"
+        ) { pin ->
+            if (pin.length != 4) {
+                "请输入 4 位数字"
+            } else {
+                prefs().edit()
+                    .putBoolean(Prefs.KEY_LOCK_ENABLED, true)
+                    .putString(Prefs.KEY_LOCK_PIN, pin)
+                    .apply()
+                com.example.one.LockState.unlocked = true
+                refreshPreferenceStatus()
+                null
             }
         }
-        dialog.show()
     }
 
     private fun verifyPinToDisable() {
-        val input = pinInput()
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle("关闭密码锁")
-            .setMessage("请输入当前密码")
-            .setView(input)
-            .setPositiveButton("关闭", null)
+        showPinDialog(
+            title = "关闭密码锁",
+            message = "请输入当前密码",
+            positive = "关闭"
+        ) { pin ->
+            val saved = prefs().getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
+            if (pin == saved) {
+                prefs().edit()
+                    .putBoolean(Prefs.KEY_LOCK_ENABLED, false)
+                    .remove(Prefs.KEY_LOCK_PIN)
+                    .apply()
+                refreshPreferenceStatus()
+                null
+            } else {
+                "密码错误"
+            }
+        }
+    }
+
+    /** 返回错误文案表示校验失败，返回 null 表示成功并自动关闭弹窗 */
+    private fun showPinDialog(
+        title: String,
+        message: String,
+        positive: String,
+        onConfirm: (String) -> String?
+    ) {
+        val container = layoutInflater.inflate(R.layout.dialog_pin, null)
+        val tilPin = container.findViewById<TextInputLayout>(R.id.tilPin)
+        val input = container.findViewById<TextInputEditText>(R.id.edtPin)
+        val dialog = AppDialog.builder(requireContext())
+            .setTitle(title)
+            .setMessage(message)
+            .setView(container)
+            .setPositiveButton(positive, null)
             .setNegativeButton("取消", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val saved = prefs().getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
-                if (input.text.toString() == saved) {
-                    prefs().edit()
-                        .putBoolean(Prefs.KEY_LOCK_ENABLED, false)
-                        .remove(Prefs.KEY_LOCK_PIN)
-                        .apply()
+                val error = onConfirm(input.text?.toString().orEmpty())
+                if (error == null) {
                     dialog.dismiss()
-                    refreshPreferenceStatus()
                 } else {
-                    input.error = "密码错误"
+                    tilPin.error = error
                 }
             }
         }
         dialog.show()
-    }
-
-    private fun pinInput(): EditText = EditText(requireContext()).apply {
-        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        hint = "4 位数字密码"
-        setPadding(dp(24), dp(12), dp(24), 0)
     }
 
     private fun changeReminder() {
         val p = prefs()
         val enabled = p.getBoolean(Prefs.KEY_REMINDER_ENABLED, false)
         if (enabled) {
-            AlertDialog.Builder(requireContext())
+            AppDialog.builder(requireContext())
                 .setTitle("提醒时间")
                 .setItems(arrayOf("修改提醒时间", "关闭提醒")) { _, which ->
                     if (which == 0) showTimePicker() else disableReminder()
@@ -364,18 +419,24 @@ class SettingsFragment : Fragment() {
 
     private fun showTimePicker() {
         val p = prefs()
-        val hour = p.getInt(Prefs.KEY_REMINDER_HOUR, 21)
-        val minute = p.getInt(Prefs.KEY_REMINDER_MINUTE, 0)
-        TimePickerDialog(requireContext(), { _, h, m ->
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(p.getInt(Prefs.KEY_REMINDER_HOUR, 21))
+            .setMinute(p.getInt(Prefs.KEY_REMINDER_MINUTE, 0))
+            .setTitleText("提醒时间")
+            .build()
+
+        picker.addOnPositiveButtonClickListener {
             prefs().edit()
                 .putBoolean(Prefs.KEY_REMINDER_ENABLED, true)
-                .putInt(Prefs.KEY_REMINDER_HOUR, h)
-                .putInt(Prefs.KEY_REMINDER_MINUTE, m)
+                .putInt(Prefs.KEY_REMINDER_HOUR, picker.hour)
+                .putInt(Prefs.KEY_REMINDER_MINUTE, picker.minute)
                 .apply()
             ReminderScheduler.schedule(requireContext())
             refreshPreferenceStatus()
             Toast.makeText(requireContext(), "已设置每日提醒", Toast.LENGTH_SHORT).show()
-        }, hour, minute, true).show()
+        }
+        picker.show(childFragmentManager, "time_picker")
     }
 
     private fun disableReminder() {
