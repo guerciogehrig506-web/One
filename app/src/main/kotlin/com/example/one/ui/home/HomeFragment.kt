@@ -1,5 +1,6 @@
 package com.example.one.ui.home
 
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
+import com.example.one.ui.settings.SettingsFragment
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.text.SimpleDateFormat
 import java.time.LocalTime
@@ -31,13 +33,23 @@ class HomeFragment : Fragment() {
     private val diaryList = mutableListOf<DiaryEntry>()
 
     private val timeFormatter = SimpleDateFormat("yyyy年MM月dd日 EEEE HH:mm:ss", Locale.CHINA)
+    private val timeFormatterNoSeconds = SimpleDateFormat("yyyy年MM月dd日 EEEE HH:mm", Locale.CHINA)
     private val timeHandler = Handler(Looper.getMainLooper())
     private val updateTimeRunnable = object : Runnable {
         override fun run() {
             tvGreeting.text = greetingFor(LocalTime.now().hour)
-            tvDateTime.text = timeFormatter.format(Date())
+            tvDateTime.text = currentTimeText()
             timeHandler.postDelayed(this, 1000L)
         }
+    }
+
+    private fun currentTimeText(): String {
+        val prefs = requireContext().getSharedPreferences(
+            SettingsFragment.PREFS_NAME, Context.MODE_PRIVATE
+        )
+        val showSeconds = prefs.getBoolean(SettingsFragment.KEY_SHOW_SECONDS, true)
+        val formatter = if (showSeconds) timeFormatter else timeFormatterNoSeconds
+        return formatter.format(Date())
     }
 
     private fun greetingFor(hour: Int): String = when (hour) {

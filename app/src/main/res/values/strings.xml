@@ -5,7 +5,7 @@
     <string name="nav_header_title">One</string>
     <string name="nav_header_subtitle">记录每一天</string>
     <string name="nav_header_desc">Navigation header</string>
-    <string name="action_settings">Settings</string>
+    <string name="action_settings">设置</string>
 
     <string name="menu_home">Home</string>
     <string name="menu_gallery">Gallery</string>
