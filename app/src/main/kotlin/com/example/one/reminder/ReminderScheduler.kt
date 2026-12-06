@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.example.one.settings.Prefs
 import java.util.Calendar
 
@@ -29,12 +30,35 @@ object ReminderScheduler {
         }
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.setInexactRepeating(
-            AlarmManager.RTC_WAKEUP,
-            trigger.timeInMillis,
-            AlarmManager.INTERVAL_DAY,
-            pendingIntent(context)
-        )
+        val operation = pendingIntent(context)
+        if (canScheduleExactAlarms(context)) {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    trigger.timeInMillis,
+                    operation
+                )
+            } catch (_: SecurityException) {
+                // 权限可能在检查后被系统撤销，保留一个可工作的宽松闹钟。
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    trigger.timeInMillis,
+                    operation
+                )
+            }
+        } else {
+            alarmManager.setAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                trigger.timeInMillis,
+                operation
+            )
+        }
+    }
+
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return alarmManager.canScheduleExactAlarms()
     }
 
     fun cancel(context: Context) {

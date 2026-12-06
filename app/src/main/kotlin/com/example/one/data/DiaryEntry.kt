@@ -9,5 +9,8 @@ data class DiaryEntry(
     var weather: String = "",
     var tags: String = "",
     var favorite: Boolean = false,
+    var pinned: Boolean = false,
+    var updatedAt: Long = createdAt,
+    var images: MutableList<String> = mutableListOf(),
     var deleted: Boolean = false
 )

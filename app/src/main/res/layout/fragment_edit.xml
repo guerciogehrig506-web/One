@@ -20,7 +20,7 @@
             android:clickable="true"
             android:focusable="true"
             android:padding="8dp"
-            android:text="取消"
+            android:text="返回"
             android:textColor="@color/text_secondary"
             android:textSize="15sp" />
 
@@ -30,7 +30,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="新建日记"
+            android:text="新建便签"
             android:textColor="@color/text_primary"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -60,15 +60,48 @@
         android:singleLine="true"
         android:textColor="@color/text_primary"
         android:textColorHint="@color/text_tertiary"
-        android:textSize="22sp"
+        android:textSize="24sp"
         android:textStyle="bold" />
 
-    <View
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginHorizontal="20dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
+
+        <TextView
+            android:id="@+id/tvEditDate"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/text_tertiary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvWordCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0 字"
+            android:textColor="@color/text_tertiary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:id="@+id/imageStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:background="@color/border" />
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/layoutImages"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp" />
+    </HorizontalScrollView>
 
     <EditText
         android:id="@+id/etContent"
@@ -77,9 +110,10 @@
         android:layout_weight="1"
         android:background="@null"
         android:gravity="top|start"
-        android:hint="今天，我想记录的是……"
+        android:hint="记录此刻的想法……"
         android:lineSpacingMultiplier="1.6"
         android:padding="20dp"
+        android:scrollbars="vertical"
         android:textColor="@color/text_primary"
         android:textColorHint="@color/text_tertiary"
         android:textSize="16sp" />
@@ -90,35 +124,46 @@
         android:layout_marginHorizontal="20dp"
         android:background="@color/border" />
 
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="12dp">
+
+            <TextView
+                android:id="@+id/chipWeather"
+                style="@style/EditChip"
+                android:text="天气 · 未填写" />
+
+            <TextView
+                android:id="@+id/chipMood"
+                style="@style/EditChip"
+                android:text="心情 · 未填写" />
+
+            <TextView
+                android:id="@+id/chipTags"
+                style="@style/EditChip"
+                android:text="标签 · 未填写" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="12dp">
-
-        <TextView
-            android:id="@+id/chipWeather"
-            style="@style/EditChip"
-            android:text="天气 · 未填写" />
-
-        <TextView
-            android:id="@+id/chipMood"
-            style="@style/EditChip"
-            android:text="心情 · 未填写" />
-
-        <TextView
-            android:id="@+id/chipTags"
-            style="@style/EditChip"
-            android:text="标签 · 未填写" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
+        android:paddingHorizontal="8dp"
         android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/fmtImage"
+            style="@style/FormatAction"
+            android:text="图片" />
 
         <TextView
             android:id="@+id/fmtTitle"

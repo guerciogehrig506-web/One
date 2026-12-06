@@ -3,12 +3,19 @@ package com.example.one.ui.detail
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +26,7 @@ import androidx.navigation.fragment.findNavController
 import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -34,6 +42,7 @@ class DetailFragment : Fragment() {
     private lateinit var tvTitle: TextView
     private lateinit var tvContent: TextView
     private lateinit var ivFavorite: ImageView
+    private lateinit var layoutImages: LinearLayout
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -54,6 +63,7 @@ class DetailFragment : Fragment() {
         tvTitle = view.findViewById(R.id.tvTitle)
         tvContent = view.findViewById(R.id.tvContent)
         ivFavorite = view.findViewById(R.id.ivFavorite)
+        layoutImages = view.findViewById(R.id.layoutImages)
 
         view.findViewById<View>(R.id.btnBack).setOnClickListener {
             findNavController().navigateUp()
@@ -84,8 +94,10 @@ class DetailFragment : Fragment() {
 
     private fun render(e: DiaryEntry) {
         tvTitle.text = if (e.title.isBlank()) "无标题" else e.title
-        tvContent.text = e.content
-        tvMetaDate.text = SimpleDateFormat("M月d日 EEEE  HH:mm", Locale.CHINA).format(Date(e.createdAt))
+        renderContent(e)
+        tvContent.visibility = if (e.content.isBlank()) View.GONE else View.VISIBLE
+        tvMetaDate.text = SimpleDateFormat("M月d日 EEEE  HH:mm", Locale.CHINA).format(Date(e.updatedAt))
+        renderImages(e.images)
 
         val weatherMood = buildString {
             if (e.weather.isNotBlank()) append("天气 ").append(e.weather)
@@ -103,6 +115,69 @@ class DetailFragment : Fragment() {
 
         val tint = if (e.favorite) R.color.accent_dark else R.color.text_secondary
         ivFavorite.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), tint))
+    }
+
+    private fun renderContent(entry: DiaryEntry) {
+        val content = SpannableString(entry.content)
+        Regex("[☐☑]").findAll(entry.content).forEach { match ->
+            val position = match.range.first
+            content.setSpan(
+                object : ClickableSpan() {
+                    override fun onClick(widget: View) = toggleTodo(position)
+
+                    override fun updateDrawState(drawState: TextPaint) {
+                        super.updateDrawState(drawState)
+                        drawState.isUnderlineText = false
+                        drawState.color = ContextCompat.getColor(
+                            requireContext(),
+                            R.color.accent_dark
+                        )
+                    }
+                },
+                position,
+                position + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        tvContent.text = content
+        tvContent.movementMethod = LinkMovementMethod.getInstance()
+        tvContent.highlightColor = Color.TRANSPARENT
+    }
+
+    private fun toggleTodo(position: Int) {
+        val current = entry ?: return
+        val all = DiaryStore.loadAll(requireContext(), includeDeleted = true)
+        val stored = all.firstOrNull { it.id == current.id } ?: return
+        val symbol = stored.content.getOrNull(position)
+        val replacement = when (symbol) {
+            '☐' -> '☑'
+            '☑' -> '☐'
+            else -> return
+        }
+        stored.content = stored.content.replaceRange(position, position + 1, replacement.toString())
+        stored.updatedAt = System.currentTimeMillis()
+        DiaryStore.saveAll(requireContext(), all)
+        entry = stored
+        render(stored)
+    }
+
+    private fun renderImages(paths: List<String>) {
+        layoutImages.removeAllViews()
+        val files = paths.map(::File).filter { it.exists() }
+        layoutImages.visibility = if (files.isEmpty()) View.GONE else View.VISIBLE
+        files.forEachIndexed { index, file ->
+            val imageView = ImageView(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(14) }
+                adjustViewBounds = true
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "便签图片 ${index + 1}"
+                setImageURI(Uri.fromFile(file))
+            }
+            layoutImages.addView(imageView)
+        }
     }
 
     private fun toggleFavorite() {
@@ -132,12 +207,29 @@ class DetailFragment : Fragment() {
         startActivity(Intent.createChooser(intent, "分享日记"))
     }
 
+    private fun togglePinned() {
+        val e = entry ?: return
+        val all = DiaryStore.loadAll(requireContext(), includeDeleted = true)
+        val index = all.indexOfFirst { it.id == e.id }
+        if (index == -1) return
+        all[index].pinned = !all[index].pinned
+        DiaryStore.saveAll(requireContext(), all)
+        entry = all[index]
+        Toast.makeText(
+            requireContext(),
+            if (all[index].pinned) "已置顶" else "已取消置顶",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun showMoreMenu(anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
+        popup.menu.add(if (entry?.pinned == true) "取消置顶" else "置顶")
         popup.menu.add("编辑")
         popup.menu.add("删除")
         popup.setOnMenuItemClickListener { item ->
             when (item.title) {
+                "置顶", "取消置顶" -> togglePinned()
                 "编辑" -> openEditor()
                 "删除" -> confirmDelete()
             }
@@ -157,6 +249,8 @@ class DetailFragment : Fragment() {
             .setNegativeButton("取消", null)
             .show()
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         fun splitTags(raw: String): List<String> =

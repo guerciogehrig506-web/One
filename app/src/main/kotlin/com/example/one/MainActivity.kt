@@ -6,8 +6,8 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -18,7 +18,6 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.one.databinding.ActivityMainBinding
 import com.example.one.settings.Prefs
-import com.example.one.ui.common.AppDialog
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
@@ -99,28 +98,44 @@ class MainActivity : AppCompatActivity() {
         val pin = prefs.getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
         if (pin.isEmpty()) return
 
-        val container = layoutInflater.inflate(R.layout.dialog_pin, null)
-        val tilPin = container.findViewById<TextInputLayout>(R.id.tilPin)
-        val input = container.findViewById<TextInputEditText>(R.id.edtPin)
-        val dialog = AppDialog.builder(this)
-            .setTitle("解锁日记本")
-            .setMessage("请输入密码")
-            .setView(container)
-            .setCancelable(false)
-            .setPositiveButton("解锁", null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (input.text?.toString() == pin) {
-                    LockState.unlocked = true
-                    dialog.dismiss()
-                } else {
-                    tilPin.error = "密码错误"
-                }
+        // 使用全屏、不透明的独立窗口，而不是普通对话框，避免解锁前看到首页。
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val dialog = AppCompatDialog(this, R.style.Theme_AppLock).apply {
+            setCancelable(false)
+            setContentView(R.layout.dialog_lock)
+        }
+        val tilPin = dialog.findViewById<TextInputLayout>(R.id.tilLockPin)!!
+        val input = dialog.findViewById<TextInputEditText>(R.id.edtLockPin)!!
+        val unlockButton = dialog.findViewById<View>(R.id.btnUnlock)!!
+
+        fun tryUnlock() {
+            if (input.text?.toString() == pin) {
+                LockState.unlocked = true
+                dialog.dismiss()
+            } else {
+                tilPin.error = "密码错误"
+                input.text?.clear()
             }
         }
+
+        unlockButton.setOnClickListener { tryUnlock() }
+        input.setOnEditorActionListener { _, _, _ ->
+            tryUnlock()
+            true
+        }
+        dialog.setOnDismissListener {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         dialog.show()
-        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        dialog.window?.apply {
+            setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundDrawableResource(R.color.bg)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
     }
 }
 

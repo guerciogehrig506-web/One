@@ -3,7 +3,7 @@
     <item
         android:id="@+id/nav_home"
         android:icon="@drawable/ic_nav_home"
-        android:title="主页" />
+        android:title="便签" />
     <item
         android:id="@+id/nav_calendar"
         android:icon="@drawable/ic_nav_calendar"

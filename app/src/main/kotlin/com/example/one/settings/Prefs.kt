@@ -16,6 +16,7 @@ object Prefs {
     const val KEY_REMINDER_HOUR = "reminder_hour"
     const val KEY_REMINDER_MINUTE = "reminder_minute"
     const val KEY_DARK_MODE = "dark_mode"
+    const val KEY_NOTES_GRID = "notes_grid"
 
     fun get(context: Context): SharedPreferences =
         context.getSharedPreferences(NAME, Context.MODE_PRIVATE)

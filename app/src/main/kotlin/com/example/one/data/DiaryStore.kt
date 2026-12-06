@@ -1,9 +1,11 @@
 package com.example.one.data
 
 import android.content.Context
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.UUID
 
 object DiaryStore {
     private const val FILE_NAME = "diary.json"
@@ -21,21 +23,33 @@ object DiaryStore {
             val o = arr.getJSONObject(i)
             val deleted = o.optBoolean("deleted")
             if (deleted && !includeDeleted) continue
+            val createdAt = o.optLong("createdAt")
+            val images = mutableListOf<String>()
+            o.optJSONArray("images")?.let { array ->
+                for (index in 0 until array.length()) {
+                    images.add(array.getString(index))
+                }
+            }
             list.add(
                 DiaryEntry(
                     id = o.optLong("id"),
                     title = o.optString("title"),
                     content = o.optString("content"),
-                    createdAt = o.optLong("createdAt"),
+                    createdAt = createdAt,
                     mood = o.optString("mood"),
                     weather = o.optString("weather"),
                     tags = o.optString("tags"),
                     favorite = o.optBoolean("favorite"),
+                    pinned = o.optBoolean("pinned"),
+                    updatedAt = o.optLong("updatedAt", createdAt),
+                    images = images,
                     deleted = deleted
                 )
             )
         }
-        list.sortByDescending { it.createdAt }
+        list.sortWith(
+            compareByDescending<DiaryEntry> { it.pinned }.thenByDescending { it.updatedAt }
+        )
         return list
     }
 
@@ -51,10 +65,30 @@ object DiaryStore {
             o.put("weather", e.weather)
             o.put("tags", e.tags)
             o.put("favorite", e.favorite)
+            o.put("pinned", e.pinned)
+            o.put("updatedAt", e.updatedAt)
+            o.put("images", JSONArray().apply { e.images.forEach { put(it) } })
             o.put("deleted", e.deleted)
             arr.put(o)
         }
         file(context).writeText(arr.toString())
+    }
+
+    /** 将外部图片复制到应用私有目录，避免系统回收 URI 权限后图片丢失。 */
+    fun importImage(context: Context, uri: Uri): String? {
+        val directory = File(context.filesDir, "diary_images")
+        if (!directory.exists() && !directory.mkdirs()) return null
+        val target = File(directory, "${UUID.randomUUID()}.image")
+        return try {
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            input.use { source ->
+                target.outputStream().use { output -> source.copyTo(output) }
+            }
+            target.absolutePath
+        } catch (_: Exception) {
+            target.delete()
+            null
+        }
     }
 
     fun add(context: Context, entry: DiaryEntry) {

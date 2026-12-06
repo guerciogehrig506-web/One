@@ -1,19 +1,32 @@
 package com.example.one.ui.home
 
+import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.example.one.ui.common.AppDialog
+import androidx.activity.addCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.one.R
 import com.example.one.data.DiaryEntry
 import com.example.one.data.DiaryStore
+import com.example.one.ui.common.AppDialog
 import com.google.android.material.textfield.TextInputEditText
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class EditFragment : Fragment() {
 
@@ -22,12 +35,30 @@ class EditFragment : Fragment() {
     private lateinit var chipWeather: TextView
     private lateinit var chipMood: TextView
     private lateinit var chipTags: TextView
+    private lateinit var tvWordCount: TextView
+    private lateinit var tvEditDate: TextView
+    private lateinit var imageStrip: View
+    private lateinit var layoutImages: LinearLayout
 
     private var diaryId: Long = -1L
     private var existingEntry: DiaryEntry? = null
     private var weather = ""
     private var mood = ""
     private var tags = ""
+    private val images = mutableListOf<String>()
+
+    private val pickImages = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        val context = context ?: return@registerForActivityResult
+        var failedCount = 0
+        uris.forEach { uri ->
+            val path = DiaryStore.importImage(context, uri)
+            if (path == null) failedCount++ else images.add(path)
+        }
+        renderImages()
+        if (failedCount > 0) {
+            Toast.makeText(context, "$failedCount 张图片导入失败", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,8 +76,11 @@ class EditFragment : Fragment() {
         chipWeather = view.findViewById(R.id.chipWeather)
         chipMood = view.findViewById(R.id.chipMood)
         chipTags = view.findViewById(R.id.chipTags)
+        tvWordCount = view.findViewById(R.id.tvWordCount)
+        tvEditDate = view.findViewById(R.id.tvEditDate)
+        imageStrip = view.findViewById(R.id.imageStrip)
+        layoutImages = view.findViewById(R.id.layoutImages)
 
-        // 如果有传过来的 diaryId，说明是编辑模式
         diaryId = arguments?.getLong("diaryId", -1L) ?: -1L
         if (diaryId != -1L) {
             existingEntry = DiaryStore.loadAll(requireContext()).find { it.id == diaryId }
@@ -56,25 +90,42 @@ class EditFragment : Fragment() {
                 weather = it.weather
                 mood = it.mood
                 tags = it.tags
+                images.addAll(it.images)
             }
         }
         view.findViewById<TextView>(R.id.tvNavTitle).text =
-            if (existingEntry != null) "编辑日记" else "新建日记"
+            if (existingEntry != null) "编辑便签" else "新建便签"
+        tvEditDate.text = SimpleDateFormat("M月d日 HH:mm", Locale.CHINA).format(
+            Date(existingEntry?.createdAt ?: System.currentTimeMillis())
+        )
         refreshChips()
+        renderImages()
+        updateWordCount()
+        etContent.doAfterTextChanged { updateWordCount() }
 
-        view.findViewById<View>(R.id.btnCancel).setOnClickListener {
-            findNavController().navigateUp()
+        view.findViewById<View>(R.id.btnCancel).setOnClickListener { save(showToast = false) }
+        view.findViewById<View>(R.id.btnSave).setOnClickListener { save(showToast = true) }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            save(showToast = false)
         }
-        view.findViewById<View>(R.id.btnSave).setOnClickListener { save() }
 
         chipWeather.setOnClickListener {
-            showSingleChoice("天气", arrayOf("晴", "多云", "阴", "雨", "雪")) { weather = it; refreshChips() }
+            showSingleChoice("天气", arrayOf("晴", "多云", "阴", "雨", "雪")) {
+                weather = it
+                refreshChips()
+            }
         }
         chipMood.setOnClickListener {
-            showSingleChoice("心情", arrayOf("平静", "专注", "放松", "焦虑", "低落")) { mood = it; refreshChips() }
+            showSingleChoice("心情", arrayOf("平静", "专注", "放松", "焦虑", "低落")) {
+                mood = it
+                refreshChips()
+            }
         }
         chipTags.setOnClickListener { showTagDialog() }
 
+        view.findViewById<View>(R.id.fmtImage).setOnClickListener {
+            pickImages.launch(arrayOf("image/*"))
+        }
         view.findViewById<View>(R.id.fmtTitle).setOnClickListener { insertMarker("## ") }
         view.findViewById<View>(R.id.fmtList).setOnClickListener { insertMarker("• ") }
         view.findViewById<View>(R.id.fmtTodo).setOnClickListener { insertMarker("☐ ") }
@@ -88,6 +139,48 @@ class EditFragment : Fragment() {
         chipWeather.setBackgroundResource(if (weather.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
         chipMood.setBackgroundResource(if (mood.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
         chipTags.setBackgroundResource(if (tags.isBlank()) R.drawable.bg_capsule else R.drawable.bg_tag)
+    }
+
+    private fun updateWordCount() {
+        tvWordCount.text = "${etContent.text?.length ?: 0} 字"
+    }
+
+    private fun renderImages() {
+        imageStrip.visibility = if (images.isEmpty()) View.GONE else View.VISIBLE
+        layoutImages.removeAllViews()
+        images.forEachIndexed { index, path ->
+            val frame = FrameLayout(requireContext()).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(120), dp(120)).apply {
+                    marginEnd = dp(10)
+                }
+            }
+            val imageView = ImageView(requireContext()).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                contentDescription = "便签图片 ${index + 1}"
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundResource(R.drawable.bg_capsule)
+                setImageURI(Uri.fromFile(File(path)))
+            }
+            val removeButton = TextView(requireContext()).apply {
+                layoutParams = FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP or Gravity.END)
+                gravity = Gravity.CENTER
+                text = "×"
+                textSize = 19f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(0x77000000)
+                contentDescription = "移除图片"
+                setOnClickListener {
+                    images.removeAt(index)
+                    renderImages()
+                }
+            }
+            frame.addView(imageView)
+            frame.addView(removeButton)
+            layoutImages.addView(frame)
+        }
     }
 
     private fun showSingleChoice(title: String, items: Array<String>, onSelect: (String) -> Unit) {
@@ -126,16 +219,17 @@ class EditFragment : Fragment() {
         etContent.requestFocus()
     }
 
-    private fun save() {
+    private fun save(showToast: Boolean) {
         val title = etTitle.text.toString().trim()
         val content = etContent.text.toString().trim()
+        val existing = existingEntry
 
-        if (title.isEmpty() && content.isEmpty()) {
-            Toast.makeText(requireContext(), "内容不能为空", Toast.LENGTH_SHORT).show()
+        // 与系统便签一致，新建空白内容直接退出；已有便签允许清空后保存。
+        if (existing == null && title.isEmpty() && content.isEmpty() && images.isEmpty()) {
+            findNavController().navigateUp()
             return
         }
 
-        val existing = existingEntry
         if (existing != null) {
             val all = DiaryStore.loadAll(requireContext(), includeDeleted = true)
             val index = all.indexOfFirst { it.id == diaryId }
@@ -145,16 +239,29 @@ class EditFragment : Fragment() {
                 all[index].weather = weather
                 all[index].mood = mood
                 all[index].tags = tags
+                all[index].images = images.toMutableList()
+                all[index].updatedAt = System.currentTimeMillis()
                 DiaryStore.saveAll(requireContext(), all)
             }
         } else {
             DiaryStore.add(
                 requireContext(),
-                DiaryEntry(title = title, content = content, weather = weather, mood = mood, tags = tags)
+                DiaryEntry(
+                    title = title,
+                    content = content,
+                    weather = weather,
+                    mood = mood,
+                    tags = tags,
+                    images = images.toMutableList()
+                )
             )
         }
 
-        Toast.makeText(requireContext(), "保存成功", Toast.LENGTH_SHORT).show()
+        if (showToast) {
+            Toast.makeText(requireContext(), "已保存", Toast.LENGTH_SHORT).show()
+        }
         findNavController().navigateUp()
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

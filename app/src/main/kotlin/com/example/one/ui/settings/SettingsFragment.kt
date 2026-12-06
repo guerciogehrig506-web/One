@@ -1,10 +1,14 @@
 package com.example.one.ui.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -118,6 +122,10 @@ class SettingsFragment : Fragment() {
         refreshStats()
         refreshPreferenceStatus()
         loadAvatar()
+        if (prefs().getBoolean(Prefs.KEY_REMINDER_ENABLED, false)) {
+            // 从系统精确闹钟权限页返回后，立即将宽松闹钟升级为精确闹钟。
+            ReminderScheduler.schedule(requireContext())
+        }
     }
 
     private fun prefs() = Prefs.get(requireContext())
@@ -435,6 +443,7 @@ class SettingsFragment : Fragment() {
             ReminderScheduler.schedule(requireContext())
             refreshPreferenceStatus()
             Toast.makeText(requireContext(), "已设置每日提醒", Toast.LENGTH_SHORT).show()
+            requestExactAlarmPermissionIfNeeded()
         }
         picker.show(childFragmentManager, "time_picker")
     }
@@ -443,6 +452,28 @@ class SettingsFragment : Fragment() {
         prefs().edit().putBoolean(Prefs.KEY_REMINDER_ENABLED, false).apply()
         ReminderScheduler.cancel(requireContext())
         refreshPreferenceStatus()
+    }
+
+    private fun requestExactAlarmPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val context = requireContext()
+        if (ReminderScheduler.canScheduleExactAlarms(context)) return
+
+        Toast.makeText(
+            context,
+            "为准点收到提醒，请允许“闹钟和提醒”权限",
+            Toast.LENGTH_LONG
+        ).show()
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:${context.packageName}")
+                )
+            )
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "请在系统设置中允许精确闹钟", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun ensureNotificationPermission() {
