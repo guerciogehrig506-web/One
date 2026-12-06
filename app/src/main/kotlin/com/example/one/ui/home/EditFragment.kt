@@ -3,6 +3,7 @@ package com.example.one.ui.home
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputFilter
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -110,13 +111,13 @@ class EditFragment : Fragment() {
         }
 
         chipWeather.setOnClickListener {
-            showSingleChoice("天气", arrayOf("晴", "多云", "阴", "雨", "雪")) {
+            showSingleChoice("天气", arrayOf("晴", "多云", "阴", "雨", "雪"), weather) {
                 weather = it
                 refreshChips()
             }
         }
         chipMood.setOnClickListener {
-            showSingleChoice("心情", arrayOf("平静", "专注", "放松", "焦虑", "低落")) {
+            showSingleChoice("心情", arrayOf("平静", "专注", "放松", "焦虑", "低落"), mood) {
                 mood = it
                 refreshChips()
             }
@@ -183,13 +184,45 @@ class EditFragment : Fragment() {
         }
     }
 
-    private fun showSingleChoice(title: String, items: Array<String>, onSelect: (String) -> Unit) {
-        val options = items + "清除"
+    private fun showSingleChoice(
+        title: String,
+        items: Array<String>,
+        current: String,
+        onSelect: (String) -> Unit
+    ) {
+        val options = items + arrayOf("清除", "自定义")
+        val clearIndex = options.lastIndex - 1
         AppDialog.builder(requireContext())
             .setTitle(title)
             .setItems(options) { _, which ->
-                onSelect(if (which == options.lastIndex) "" else options[which])
+                when (which) {
+                    options.lastIndex -> showCustomChoice(title, current, onSelect)
+                    clearIndex -> onSelect("")
+                    else -> onSelect(options[which])
+                }
             }
+            .show()
+    }
+
+    private fun showCustomChoice(title: String, current: String, onSelect: (String) -> Unit) {
+        val container = layoutInflater.inflate(R.layout.dialog_text_input, null)
+        val input = container.findViewById<TextInputEditText>(R.id.edtInput)
+        input.hint = "输入自定义$title（最多 12 字）"
+        input.filters = arrayOf(InputFilter.LengthFilter(12))
+        input.setText(current)
+        input.setSelection(input.text?.length ?: 0)
+        AppDialog.builder(requireContext())
+            .setTitle("自定义$title")
+            .setView(container)
+            .setPositiveButton("确定") { _, _ ->
+                val value = input.text?.toString()?.trim().orEmpty()
+                if (value.isEmpty()) {
+                    Toast.makeText(requireContext(), "请输入${title}内容", Toast.LENGTH_SHORT).show()
+                } else {
+                    onSelect(value)
+                }
+            }
+            .setNegativeButton("取消", null)
             .show()
     }
 

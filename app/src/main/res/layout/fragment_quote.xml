@@ -123,6 +123,18 @@
                         android:paddingVertical="28dp"
                         android:textColor="@color/text_primary"
                         android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/tvQuoteSource"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="-12dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:paddingBottom="20dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </com.google.android.material.card.MaterialCardView>

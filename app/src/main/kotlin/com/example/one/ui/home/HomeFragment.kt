@@ -77,6 +77,15 @@ class HomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        val prefs = Prefs.get(requireContext())
+        view?.findViewById<View>(R.id.cardQuote)?.visibility = if (
+            prefs.getBoolean(Prefs.KEY_SHOW_HOME_QUOTE, true)
+        ) View.VISIBLE else View.GONE
+        val storedGridMode = prefs.getBoolean(Prefs.KEY_NOTES_GRID, false)
+        if (storedGridMode != gridMode) {
+            gridMode = storedGridMode
+            applyLayoutMode()
+        }
         loadData()
     }
 

@@ -22,13 +22,19 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
 
-        // 单次闹钟触发后立即安排下一天，再发送本次提醒。
-        ReminderScheduler.schedule(context)
+        if (intent.action == ACTION_TEST_REMINDER) {
+            send(context, isTest = true)
+            return
+        }
+
+        // 先发送本次通知，再安排下一天，避免重排异常影响本次提醒。
         send(context)
+        ReminderScheduler.schedule(context)
     }
 
     companion object {
         const val ACTION_REMINDER = "com.example.one.action.DIARY_REMINDER"
+        const val ACTION_TEST_REMINDER = "com.example.one.action.TEST_REMINDER"
         const val CHANNEL_ID = "diary_reminder_v3"
         private const val NOTIFICATION_ID = 1001
         private const val TEST_NOTIFICATION_ID = 1002

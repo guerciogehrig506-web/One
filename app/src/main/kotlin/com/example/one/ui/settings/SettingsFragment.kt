@@ -49,6 +49,9 @@ class SettingsFragment : Fragment() {
     private lateinit var tvTotal: TextView
     private lateinit var tvStreak: TextView
     private lateinit var tvFontStatus: TextView
+    private lateinit var tvDiaryLayoutStatus: TextView
+    private lateinit var tvHomeQuoteStatus: TextView
+    private lateinit var tvStartPageStatus: TextView
     private lateinit var tvLockStatus: TextView
     private lateinit var tvReminderStatus: TextView
     private lateinit var tvDarkStatus: TextView
@@ -97,6 +100,9 @@ class SettingsFragment : Fragment() {
         tvTotal = view.findViewById(R.id.tvTotal)
         tvStreak = view.findViewById(R.id.tvStreak)
         tvFontStatus = view.findViewById(R.id.tvFontStatus)
+        tvDiaryLayoutStatus = view.findViewById(R.id.tvDiaryLayoutStatus)
+        tvHomeQuoteStatus = view.findViewById(R.id.tvHomeQuoteStatus)
+        tvStartPageStatus = view.findViewById(R.id.tvStartPageStatus)
         tvLockStatus = view.findViewById(R.id.tvLockStatus)
         tvReminderStatus = view.findViewById(R.id.tvReminderStatus)
         tvDarkStatus = view.findViewById(R.id.tvDarkStatus)
@@ -121,9 +127,12 @@ class SettingsFragment : Fragment() {
         }
 
         view.findViewById<View>(R.id.rowFont).setOnClickListener { changeFontSize() }
+        view.findViewById<View>(R.id.rowDiaryLayout).setOnClickListener { changeDiaryLayout() }
+        view.findViewById<View>(R.id.rowHomeQuote).setOnClickListener { toggleHomeQuote() }
+        view.findViewById<View>(R.id.rowStartPage).setOnClickListener { changeStartPage() }
         view.findViewById<View>(R.id.rowLock).setOnClickListener { toggleLock() }
         view.findViewById<View>(R.id.rowReminder).setOnClickListener { changeReminder() }
-        view.findViewById<View>(R.id.rowNotificationTest).setOnClickListener { sendTestNotification() }
+        view.findViewById<View>(R.id.rowNotificationTest).setOnClickListener { showNotificationTestOptions() }
         view.findViewById<View>(R.id.rowDark).setOnClickListener { changeDarkMode() }
 
         tvVersion.text = "版本 " + appVersion()
@@ -136,7 +145,7 @@ class SettingsFragment : Fragment() {
         refreshPreferenceStatus()
         loadAvatar()
         if (prefs().getBoolean(Prefs.KEY_REMINDER_ENABLED, false)) {
-            // 从系统精确闹钟权限页返回后，立即将宽松闹钟升级为精确闹钟。
+            // 返回页面时校准下一次系统闹钟。
             ReminderScheduler.schedule(requireContext())
         }
     }
@@ -193,6 +202,19 @@ class SettingsFragment : Fragment() {
             else -> "中"
         }
         setPill(tvFontStatus, styled = true, accent = false)
+
+        tvDiaryLayoutStatus.text = if (p.getBoolean(Prefs.KEY_NOTES_GRID, false)) "网格" else "列表"
+        setPill(tvDiaryLayoutStatus, styled = true, accent = false)
+        val showHomeQuote = p.getBoolean(Prefs.KEY_SHOW_HOME_QUOTE, true)
+        tvHomeQuoteStatus.text = if (showHomeQuote) "显示" else "隐藏"
+        setPill(tvHomeQuoteStatus, styled = showHomeQuote, accent = showHomeQuote)
+        tvStartPageStatus.text = when (p.getString(Prefs.KEY_START_PAGE, "home")) {
+            "calendar" -> "日历"
+            "stats" -> "统计"
+            "settings" -> "我的"
+            else -> "日记"
+        }
+        setPill(tvStartPageStatus, styled = true, accent = false)
 
         val locked = p.getBoolean(Prefs.KEY_LOCK_ENABLED, false)
         tvLockStatus.text = if (locked) "已开启" else "未开启"
@@ -304,6 +326,42 @@ class SettingsFragment : Fragment() {
             if (tag != null) putString("tag", tag)
         }
         findNavController().navigate(R.id.nav_diary_list, args)
+    }
+
+    private fun changeDiaryLayout() {
+        val isGrid = prefs().getBoolean(Prefs.KEY_NOTES_GRID, false)
+        AppDialog.builder(requireContext())
+            .setTitle("日记列表样式")
+            .setSingleChoiceItems(arrayOf("列表", "网格"), if (isGrid) 1 else 0) { dialog, which ->
+                prefs().edit().putBoolean(Prefs.KEY_NOTES_GRID, which == 1).apply()
+                refreshPreferenceStatus()
+                dialog.dismiss()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun toggleHomeQuote() {
+        val show = !prefs().getBoolean(Prefs.KEY_SHOW_HOME_QUOTE, true)
+        prefs().edit().putBoolean(Prefs.KEY_SHOW_HOME_QUOTE, show).apply()
+        refreshPreferenceStatus()
+    }
+
+    private fun changeStartPage() {
+        val labels = arrayOf("日记", "日历", "统计", "我的")
+        val values = arrayOf("home", "calendar", "stats", "settings")
+        val current = prefs().getString(Prefs.KEY_START_PAGE, "home")
+        val checked = values.indexOf(current).let { if (it == -1) 0 else it }
+        AppDialog.builder(requireContext())
+            .setTitle("默认启动页")
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                prefs().edit().putString(Prefs.KEY_START_PAGE, values[which]).apply()
+                refreshPreferenceStatus()
+                dialog.dismiss()
+                Toast.makeText(requireContext(), "将在下次启动时生效", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun changeFontSize() {
@@ -456,7 +514,6 @@ class SettingsFragment : Fragment() {
             ReminderScheduler.schedule(requireContext())
             refreshPreferenceStatus()
             Toast.makeText(requireContext(), "已设置每日提醒", Toast.LENGTH_SHORT).show()
-            requestExactAlarmPermissionIfNeeded()
         }
         picker.show(childFragmentManager, "time_picker")
     }
@@ -465,28 +522,6 @@ class SettingsFragment : Fragment() {
         prefs().edit().putBoolean(Prefs.KEY_REMINDER_ENABLED, false).apply()
         ReminderScheduler.cancel(requireContext())
         refreshPreferenceStatus()
-    }
-
-    private fun requestExactAlarmPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val context = requireContext()
-        if (ReminderScheduler.canScheduleExactAlarms(context)) return
-
-        Toast.makeText(
-            context,
-            "为准点收到提醒，请允许“闹钟和提醒”权限",
-            Toast.LENGTH_LONG
-        ).show()
-        try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                    Uri.parse("package:${context.packageName}")
-                )
-            )
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, "请在系统设置中允许精确闹钟", Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun ensureNotificationPermission(onGranted: (() -> Unit)? = null) {
@@ -499,6 +534,26 @@ class SettingsFragment : Fragment() {
         }
         afterNotificationPermission = onGranted
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun showNotificationTestOptions() {
+        AppDialog.builder(requireContext())
+            .setTitle("通知测试")
+            .setItems(arrayOf("立即发送", "一分钟后发送")) { _, which ->
+                if (which == 0) sendTestNotification() else scheduleTestNotification()
+            }
+            .show()
+    }
+
+    private fun scheduleTestNotification() {
+        ensureNotificationPermission {
+            ReminderScheduler.scheduleTest(requireContext())
+            Toast.makeText(
+                requireContext(),
+                "定时测试已设置，请锁屏等待一分钟",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun sendTestNotification() {

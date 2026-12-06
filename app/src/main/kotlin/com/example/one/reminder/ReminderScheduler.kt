@@ -4,12 +4,14 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import com.example.one.MainActivity
 import com.example.one.settings.Prefs
 import java.util.Calendar
 
 object ReminderScheduler {
+    private const val REQUEST_DAILY = 0
+    private const val REQUEST_TEST = 3
+    private const val TEST_DELAY_MILLIS = 60_000L
 
     fun schedule(context: Context) {
         val prefs = Prefs.get(context)
@@ -19,7 +21,6 @@ object ReminderScheduler {
         }
         val hour = prefs.getInt(Prefs.KEY_REMINDER_HOUR, 21)
         val minute = prefs.getInt(Prefs.KEY_REMINDER_MINUTE, 0)
-
         val trigger = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
@@ -29,61 +30,51 @@ object ReminderScheduler {
                 add(Calendar.DAY_OF_YEAR, 1)
             }
         }
-
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val operation = pendingIntent(context)
-        if (canScheduleExactAlarms(context)) {
-            try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    trigger.timeInMillis,
-                    operation
-                )
-            } catch (_: SecurityException) {
-                setAlarmClock(context, alarmManager, trigger.timeInMillis, operation)
-            }
-        } else {
-            // setAlarmClock 无需精确闹钟权限，仍可在设定时间唤醒设备。
-            setAlarmClock(context, alarmManager, trigger.timeInMillis, operation)
-        }
+        setAlarmClock(
+            context,
+            trigger.timeInMillis,
+            pendingIntent(context, ReminderReceiver.ACTION_REMINDER, REQUEST_DAILY)
+        )
     }
 
-    private fun setAlarmClock(
-        context: Context,
-        alarmManager: AlarmManager,
-        triggerAtMillis: Long,
-        operation: PendingIntent
-    ) {
+    /** 使用独立 PendingIntent 验证完整定时链路，不影响每日提醒。 */
+    fun scheduleTest(context: Context) {
+        setAlarmClock(
+            context,
+            System.currentTimeMillis() + TEST_DELAY_MILLIS,
+            pendingIntent(context, ReminderReceiver.ACTION_TEST_REMINDER, REQUEST_TEST)
+        )
+    }
+
+    private fun setAlarmClock(context: Context, triggerAtMillis: Long, operation: PendingIntent) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val showIntent = PendingIntent.getActivity(
             context,
             2,
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // 系统闹钟不受 SCHEDULE_EXACT_ALARM 授权状态影响，并可从休眠中唤醒设备。
         alarmManager.setAlarmClock(
             AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
             operation
         )
     }
 
-    fun canScheduleExactAlarms(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        return alarmManager.canScheduleExactAlarms()
-    }
-
     fun cancel(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarmManager.cancel(pendingIntent(context))
+        alarmManager.cancel(
+            pendingIntent(context, ReminderReceiver.ACTION_REMINDER, REQUEST_DAILY)
+        )
     }
 
-    private fun pendingIntent(context: Context): PendingIntent {
+    private fun pendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
-            action = ReminderReceiver.ACTION_REMINDER
+            this.action = action
         }
         return PendingIntent.getBroadcast(
             context,
-            0,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

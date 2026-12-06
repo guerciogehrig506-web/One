@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.one.databinding.ActivityMainBinding
@@ -49,6 +50,16 @@ class MainActivity : AppCompatActivity() {
 
         val navController = findNavController(R.id.nav_host_fragment_content_main)
         binding.bottomNav.setupWithNavController(navController)
+        if (savedInstanceState == null) {
+            binding.bottomNav.selectedItemId = when (
+                Prefs.get(this).getString(Prefs.KEY_START_PAGE, "home")
+            ) {
+                "calendar" -> R.id.nav_calendar
+                "stats" -> R.id.nav_stats
+                "settings" -> R.id.nav_settings
+                else -> R.id.nav_home
+            }
+        }
 
         // 详情/写日记等二级页面隐藏底部导航
         navController.addOnDestinationChangedListener { _, destination, _ ->
@@ -115,6 +126,7 @@ class MainActivity : AppCompatActivity() {
         fun tryUnlock() {
             if (input.text?.toString() == pin) {
                 LockState.unlocked = true
+                WindowInsetsControllerCompat(window, window.decorView).hide(WindowInsetsCompat.Type.ime())
                 overlay.isVisible = false
                 binding.appContent.isVisible = true
                 backCallback.remove()
@@ -130,6 +142,13 @@ class MainActivity : AppCompatActivity() {
         input.setOnEditorActionListener { _, _, _ ->
             tryUnlock()
             true
+        }
+        input.doAfterTextChanged { text ->
+            if (text?.length == 4) {
+                tryUnlock()
+            } else if (!text.isNullOrEmpty()) {
+                tilPin.error = null
+            }
         }
     }
 }

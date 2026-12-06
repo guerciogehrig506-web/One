@@ -344,6 +344,81 @@
                     android:background="@color/border" />
 
                 <LinearLayout
+                    android:id="@+id/rowDiaryLayout"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="日记列表样式"
+                        android:src="@drawable/ic_grid" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="日记列表样式" />
+
+                    <TextView
+                        android:id="@+id/tvDiaryLayoutStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="列表" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowHomeQuote"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="主页随机语录"
+                        android:src="@drawable/ic_quote" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="主页随机语录" />
+
+                    <TextView
+                        android:id="@+id/tvHomeQuoteStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="显示" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
+                    android:id="@+id/rowStartPage"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="默认启动页"
+                        android:src="@drawable/ic_nav_home" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="默认启动页" />
+
+                    <TextView
+                        android:id="@+id/tvStartPageStatus"
+                        style="@style/PreferenceStatus"
+                        android:text="日记" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
                     android:id="@+id/rowLock"
                     style="@style/PreferenceRow">
 
