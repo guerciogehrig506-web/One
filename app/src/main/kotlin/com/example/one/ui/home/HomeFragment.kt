@@ -67,6 +67,9 @@ class HomeFragment : Fragment() {
         }
 
         etSearch.doAfterTextChanged { filterNotes() }
+        view.findViewById<View>(R.id.cardQuote).setOnClickListener {
+            findNavController().navigate(R.id.action_home_to_quote)
+        }
         view.findViewById<View>(R.id.btnWrite).setOnClickListener {
             findNavController().navigate(R.id.action_home_to_edit)
         }

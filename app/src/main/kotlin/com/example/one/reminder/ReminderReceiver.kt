@@ -22,51 +22,79 @@ class ReminderReceiver : BroadcastReceiver() {
             return
         }
 
-        // 单次精确闹钟触发后立即安排下一天，权限变化也不应中断后续提醒。
+        // 单次闹钟触发后立即安排下一天，再发送本次提醒。
         ReminderScheduler.schedule(context)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "写日记提醒", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "每天在设定的时间提醒你记录日记"
-            }
-        )
-
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            1,
-            Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nav_home)
-            .setContentTitle("写日记提醒")
-            .setContentText("今天还没有记录，花几分钟写下此刻的心情吧。")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            .build()
-
-        manager.notify(NOTIFICATION_ID, notification)
+        send(context)
     }
 
     companion object {
-        private const val CHANNEL_ID = "diary_reminder_v2"
+        const val ACTION_REMINDER = "com.example.one.action.DIARY_REMINDER"
+        const val CHANNEL_ID = "diary_reminder_v3"
         private const val NOTIFICATION_ID = 1001
+        private const val TEST_NOTIFICATION_ID = 1002
         private val SYSTEM_RESCHEDULE_ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED
         )
+
+        /** 立即发送通知；返回 false 表示系统权限或通知渠道仍未开启。 */
+        fun send(context: Context, isTest: Boolean = false): Boolean {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "写日记提醒", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "每天在设定的时间提醒你记录日记"
+                    enableVibration(true)
+                }
+            )
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                return false
+            }
+            if (!manager.areNotificationsEnabled() ||
+                manager.getNotificationChannel(CHANNEL_ID).importance == NotificationManager.IMPORTANCE_NONE
+            ) {
+                return false
+            }
+
+            val contentIntent = PendingIntent.getActivity(
+                context,
+                1,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(if (isTest) "通知测试" else "写日记提醒")
+                .setContentText(
+                    if (isTest) "通知已正常开启，日记提醒会按设定时间发送。"
+                    else "今天还没有记录，花几分钟写下此刻的心情吧。"
+                )
+                .setStyle(
+                    NotificationCompat.BigTextStyle().bigText(
+                        if (isTest) "通知已正常开启，日记提醒会按设定时间发送。"
+                        else "今天还没有记录，花几分钟写下此刻的心情吧。"
+                    )
+                )
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .build()
+
+            return try {
+                manager.notify(if (isTest) TEST_NOTIFICATION_ID else NOTIFICATION_ID, notification)
+                true
+            } catch (_: SecurityException) {
+                false
+            }
+        }
     }
 }

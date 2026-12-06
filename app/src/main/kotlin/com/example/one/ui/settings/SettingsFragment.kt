@@ -19,12 +19,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.one.R
 import com.example.one.data.DiaryStore
+import com.example.one.reminder.ReminderReceiver
 import com.example.one.reminder.ReminderScheduler
 import com.example.one.settings.Prefs
 import com.example.one.ui.common.AppDialog
@@ -55,6 +55,18 @@ class SettingsFragment : Fragment() {
     private lateinit var tvVersion: TextView
 
     private val dayKeyFormat = SimpleDateFormat("yyyyMMdd", Locale.getDefault())
+
+    private var afterNotificationPermission: (() -> Unit)? = null
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val action = afterNotificationPermission
+            afterNotificationPermission = null
+            if (granted) {
+                action?.invoke()
+            } else {
+                Toast.makeText(requireContext(), "未获得通知权限，无法发送通知", Toast.LENGTH_LONG).show()
+            }
+        }
 
     private val pickAvatar =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -111,6 +123,7 @@ class SettingsFragment : Fragment() {
         view.findViewById<View>(R.id.rowFont).setOnClickListener { changeFontSize() }
         view.findViewById<View>(R.id.rowLock).setOnClickListener { toggleLock() }
         view.findViewById<View>(R.id.rowReminder).setOnClickListener { changeReminder() }
+        view.findViewById<View>(R.id.rowNotificationTest).setOnClickListener { sendTestNotification() }
         view.findViewById<View>(R.id.rowDark).setOnClickListener { changeDarkMode() }
 
         tvVersion.text = "版本 " + appVersion()
@@ -476,15 +489,48 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun ensureNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    private fun ensureNotificationPermission(onGranted: (() -> Unit)? = null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS)
-            != PackageManager.PERMISSION_GRANTED
+            == PackageManager.PERMISSION_GRANTED
         ) {
-            ActivityCompat.requestPermissions(
-                requireActivity(),
-                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                1001
+            onGranted?.invoke()
+            return
+        }
+        afterNotificationPermission = onGranted
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    private fun sendTestNotification() {
+        ensureNotificationPermission {
+            if (ReminderReceiver.send(requireContext(), isTest = true)) {
+                Toast.makeText(requireContext(), "测试通知已发送", Toast.LENGTH_SHORT).show()
+            } else {
+                AppDialog.builder(requireContext())
+                    .setTitle("暂时无法发送通知")
+                    .setMessage("请在系统设置中开启应用通知，并允许“写日记提醒”通知渠道。")
+                    .setPositiveButton("去开启") { _, _ -> openNotificationSettings() }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun openNotificationSettings() {
+        val context = requireContext()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, ReminderReceiver.CHANNEL_ID)
+                }
+            )
+        } catch (_: ActivityNotFoundException) {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}")
+                )
             )
         }
     }

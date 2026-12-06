@@ -394,6 +394,26 @@
                     android:background="@color/border" />
 
                 <LinearLayout
+                    android:id="@+id/rowNotificationTest"
+                    style="@style/PreferenceRow">
+
+                    <ImageView
+                        style="@style/PreferenceIcon"
+                        android:contentDescription="发送测试通知"
+                        android:src="@drawable/ic_notification" />
+
+                    <TextView
+                        style="@style/PreferenceName"
+                        android:text="发送测试通知" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="48dp"
+                    android:background="@color/border" />
+
+                <LinearLayout
                     android:id="@+id/rowDark"
                     style="@style/PreferenceRow">
 

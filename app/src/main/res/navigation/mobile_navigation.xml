@@ -27,6 +27,14 @@
             app:exitAnim="@android:anim/fade_out"
             app:popEnterAnim="@android:anim/fade_in"
             app:popExitAnim="@android:anim/fade_out" />
+
+        <action
+            android:id="@+id/action_home_to_quote"
+            app:destination="@id/nav_quote"
+            app:enterAnim="@android:anim/fade_in"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/fade_out" />
     </fragment>
 
     <!-- 日历 -->
@@ -70,6 +78,13 @@
         android:name="com.example.one.ui.diarylist.DiaryListFragment"
         android:label="日记列表"
         tools:layout="@layout/fragment_diary_list" />
+
+    <!-- 随机语录 -->
+    <fragment
+        android:id="@+id/nav_quote"
+        android:name="com.example.one.ui.quote.QuoteFragment"
+        android:label="随机语录"
+        tools:layout="@layout/fragment_quote" />
 
     <!-- 标签总览 -->
     <fragment

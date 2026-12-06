@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.example.one.MainActivity
 import com.example.one.settings.Prefs
 import java.util.Calendar
 
@@ -39,20 +40,30 @@ object ReminderScheduler {
                     operation
                 )
             } catch (_: SecurityException) {
-                // 权限可能在检查后被系统撤销，保留一个可工作的宽松闹钟。
-                alarmManager.setAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    trigger.timeInMillis,
-                    operation
-                )
+                setAlarmClock(context, alarmManager, trigger.timeInMillis, operation)
             }
         } else {
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                trigger.timeInMillis,
-                operation
-            )
+            // setAlarmClock 无需精确闹钟权限，仍可在设定时间唤醒设备。
+            setAlarmClock(context, alarmManager, trigger.timeInMillis, operation)
         }
+    }
+
+    private fun setAlarmClock(
+        context: Context,
+        alarmManager: AlarmManager,
+        triggerAtMillis: Long,
+        operation: PendingIntent
+    ) {
+        val showIntent = PendingIntent.getActivity(
+            context,
+            2,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setAlarmClock(
+            AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+            operation
+        )
     }
 
     fun canScheduleExactAlarms(context: Context): Boolean {
@@ -67,7 +78,9 @@ object ReminderScheduler {
     }
 
     private fun pendingIntent(context: Context): PendingIntent {
-        val intent = Intent(context, ReminderReceiver::class.java)
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_REMINDER
+        }
         return PendingIntent.getBroadcast(
             context,
             0,

@@ -6,8 +6,8 @@ import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -79,7 +79,7 @@ class MainActivity : AppCompatActivity() {
         val navHost = findViewById<View>(R.id.nav_host_fragment_content_main)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.root.updatePadding(top = bars.top)
+            binding.appContent.updatePadding(top = bars.top)
             if (binding.bottomNav.isVisible) {
                 binding.bottomNav.updatePadding(bottom = bars.bottom)
                 navHost.updatePadding(bottom = 0)
@@ -98,20 +98,28 @@ class MainActivity : AppCompatActivity() {
         val pin = prefs.getString(Prefs.KEY_LOCK_PIN, "").orEmpty()
         if (pin.isEmpty()) return
 
-        // 使用全屏、不透明的独立窗口，而不是普通对话框，避免解锁前看到首页。
+        // 解锁前不绘制主页；遮罩属于当前窗口，可完整覆盖状态栏与导航栏区域。
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        val dialog = AppCompatDialog(this, R.style.Theme_AppLock).apply {
-            setCancelable(false)
-            setContentView(R.layout.dialog_lock)
+        binding.appContent.isVisible = false
+        val overlay = binding.root.findViewById<View>(R.id.lockOverlay)
+        overlay.isVisible = true
+        val backCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = Unit
         }
-        val tilPin = dialog.findViewById<TextInputLayout>(R.id.tilLockPin)!!
-        val input = dialog.findViewById<TextInputEditText>(R.id.edtLockPin)!!
-        val unlockButton = dialog.findViewById<View>(R.id.btnUnlock)!!
+        onBackPressedDispatcher.addCallback(this, backCallback)
+
+        val tilPin = overlay.findViewById<TextInputLayout>(R.id.tilLockPin)
+        val input = overlay.findViewById<TextInputEditText>(R.id.edtLockPin)
+        val unlockButton = overlay.findViewById<View>(R.id.btnUnlock)
 
         fun tryUnlock() {
             if (input.text?.toString() == pin) {
                 LockState.unlocked = true
-                dialog.dismiss()
+                overlay.isVisible = false
+                binding.appContent.isVisible = true
+                backCallback.remove()
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                ViewCompat.requestApplyInsets(binding.root)
             } else {
                 tilPin.error = "密码错误"
                 input.text?.clear()
@@ -122,19 +130,6 @@ class MainActivity : AppCompatActivity() {
         input.setOnEditorActionListener { _, _, _ ->
             tryUnlock()
             true
-        }
-        dialog.setOnDismissListener {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-        dialog.show()
-        dialog.window?.apply {
-            setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT
-            )
-            setBackgroundDrawableResource(R.color.bg)
-            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
         }
     }
 }
