@@ -77,14 +77,22 @@ class StatsFragment : Fragment() {
         tvPercentLabel.text = "${top.key}比例最高"
     }
 
+    private fun moodLabels(recent: List<DiaryEntry>): List<String> {
+        val known = MOODS.toList()
+        val custom = recent.map { it.mood }
+            .filter { it.isNotBlank() && it !in MOODS }
+            .groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.map { it.key }
+        return known + custom
+    }
+
     private fun renderDistribution(all: List<DiaryEntry>) {
         val recent = last30Days(all).filter { it.mood.isNotBlank() }
-        val maxCount = recent.groupingBy { it.mood }.eachCount().values.maxOrNull() ?: 0
-        moodDistribution.labels = MOODS.toList()
-        moodDistribution.points = MOODS.map { mood ->
-            val count = recent.count { it.mood == mood }
-            if (maxCount == 0) 0f else count.toFloat() / maxCount
-        }
+        val labels = moodLabels(recent)
+        val counts = labels.map { label -> recent.count { it.mood == label } }
+        val maxCount = counts.maxOrNull() ?: 0
+        moodDistribution.labels = labels
+        moodDistribution.points = counts.map { if (maxCount == 0) 0f else it.toFloat() / maxCount }
     }
 
     private fun renderTrend(all: List<DiaryEntry>) {
@@ -95,9 +103,10 @@ class StatsFragment : Fragment() {
             calendar.timeInMillis = System.currentTimeMillis() - offset * 24L * 60 * 60 * 1000
             val key = dayKeyFormat.format(calendar.time)
             labels.add(SimpleDateFormat("M/d", Locale.getDefault()).format(calendar.time))
+            // 自定义心情按中性指数 3 计入，保证情绪波动曲线不丢失数据。
             val scores = all.filter {
-                dayKeyFormat.format(Date(it.createdAt)) == key && moodScore(it.mood) != null
-            }.mapNotNull { moodScore(it.mood) }
+                dayKeyFormat.format(Date(it.createdAt)) == key && it.mood.isNotBlank()
+            }.map { moodScore(it.mood) }
             points.add(
                 if (scores.isEmpty()) null
                 else (scores.average().toFloat() - 1f) / 4f
@@ -127,7 +136,7 @@ class StatsFragment : Fragment() {
         }
         tvStreak.text = "$streak 天"
 
-        // 最佳写作时间（篇数最多的小时）
+        // 高频写作时间（篇数最多的小时）
         val bestHour = all.groupingBy {
             val c = Calendar.getInstance().apply { timeInMillis = it.createdAt }
             c.get(Calendar.HOUR_OF_DAY)
@@ -135,12 +144,15 @@ class StatsFragment : Fragment() {
         tvBestHour.text = if (bestHour == null) "—" else String.format("%02d:00", bestHour)
     }
 
-    private fun moodScore(mood: String): Int? = MOODS.indexOf(mood).let {
-        if (it == -1) null else it + 1
+    private fun moodScore(mood: String): Int {
+        val index = MOODS.indexOf(mood)
+        // 预设心情指数 1-5 依次递增；自定义心情按中性 3 计入趋势。
+        return if (index == -1) NEUTRAL_SCORE else index + 1
     }
 
     companion object {
         // 指数 1-5，依次递增
         private val MOODS = arrayOf("低落", "焦虑", "专注", "平静", "放松")
+        private const val NEUTRAL_SCORE = 3
     }
 }

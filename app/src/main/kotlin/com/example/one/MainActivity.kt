@@ -90,6 +90,7 @@ class MainActivity : AppCompatActivity() {
         val navHost = findViewById<View>(R.id.nav_host_fragment_content_main)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
             binding.appContent.updatePadding(top = bars.top)
             if (binding.bottomNav.isVisible) {
                 binding.bottomNav.updatePadding(bottom = bars.bottom)
@@ -97,6 +98,17 @@ class MainActivity : AppCompatActivity() {
             } else {
                 binding.bottomNav.updatePadding(bottom = 0)
                 navHost.updatePadding(bottom = bars.bottom)
+            }
+            // 锁屏页输入密码时，把遮罩内容整体上移，避免键盘盖住输入框和按钮。
+            val lockOverlay = binding.root.findViewById<View>(R.id.lockOverlay)
+            if (lockOverlay.isVisible) {
+                val pad = (ime - bars.bottom).coerceAtLeast(0)
+                lockOverlay.setPadding(
+                    lockOverlay.paddingLeft,
+                    lockOverlay.paddingTop,
+                    lockOverlay.paddingRight,
+                    pad
+                )
             }
             insets
         }

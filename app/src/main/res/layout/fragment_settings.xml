@@ -344,31 +344,6 @@
                     android:background="@color/border" />
 
                 <LinearLayout
-                    android:id="@+id/rowDiaryLayout"
-                    style="@style/PreferenceRow">
-
-                    <ImageView
-                        style="@style/PreferenceIcon"
-                        android:contentDescription="日记列表样式"
-                        android:src="@drawable/ic_grid" />
-
-                    <TextView
-                        style="@style/PreferenceName"
-                        android:text="日记列表样式" />
-
-                    <TextView
-                        android:id="@+id/tvDiaryLayoutStatus"
-                        style="@style/PreferenceStatus"
-                        android:text="列表" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="48dp"
-                    android:background="@color/border" />
-
-                <LinearLayout
                     android:id="@+id/rowHomeQuote"
                     style="@style/PreferenceRow">
 

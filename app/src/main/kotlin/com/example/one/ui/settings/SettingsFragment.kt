@@ -49,7 +49,6 @@ class SettingsFragment : Fragment() {
     private lateinit var tvTotal: TextView
     private lateinit var tvStreak: TextView
     private lateinit var tvFontStatus: TextView
-    private lateinit var tvDiaryLayoutStatus: TextView
     private lateinit var tvHomeQuoteStatus: TextView
     private lateinit var tvStartPageStatus: TextView
     private lateinit var tvLockStatus: TextView
@@ -100,7 +99,6 @@ class SettingsFragment : Fragment() {
         tvTotal = view.findViewById(R.id.tvTotal)
         tvStreak = view.findViewById(R.id.tvStreak)
         tvFontStatus = view.findViewById(R.id.tvFontStatus)
-        tvDiaryLayoutStatus = view.findViewById(R.id.tvDiaryLayoutStatus)
         tvHomeQuoteStatus = view.findViewById(R.id.tvHomeQuoteStatus)
         tvStartPageStatus = view.findViewById(R.id.tvStartPageStatus)
         tvLockStatus = view.findViewById(R.id.tvLockStatus)
@@ -127,7 +125,6 @@ class SettingsFragment : Fragment() {
         }
 
         view.findViewById<View>(R.id.rowFont).setOnClickListener { changeFontSize() }
-        view.findViewById<View>(R.id.rowDiaryLayout).setOnClickListener { changeDiaryLayout() }
         view.findViewById<View>(R.id.rowHomeQuote).setOnClickListener { toggleHomeQuote() }
         view.findViewById<View>(R.id.rowStartPage).setOnClickListener { changeStartPage() }
         view.findViewById<View>(R.id.rowLock).setOnClickListener { toggleLock() }
@@ -203,8 +200,6 @@ class SettingsFragment : Fragment() {
         }
         setPill(tvFontStatus, styled = true, accent = false)
 
-        tvDiaryLayoutStatus.text = if (p.getBoolean(Prefs.KEY_NOTES_GRID, false)) "网格" else "列表"
-        setPill(tvDiaryLayoutStatus, styled = true, accent = false)
         val showHomeQuote = p.getBoolean(Prefs.KEY_SHOW_HOME_QUOTE, true)
         tvHomeQuoteStatus.text = if (showHomeQuote) "显示" else "隐藏"
         setPill(tvHomeQuoteStatus, styled = showHomeQuote, accent = showHomeQuote)
@@ -326,19 +321,6 @@ class SettingsFragment : Fragment() {
             if (tag != null) putString("tag", tag)
         }
         findNavController().navigate(R.id.nav_diary_list, args)
-    }
-
-    private fun changeDiaryLayout() {
-        val isGrid = prefs().getBoolean(Prefs.KEY_NOTES_GRID, false)
-        AppDialog.builder(requireContext())
-            .setTitle("日记列表样式")
-            .setSingleChoiceItems(arrayOf("列表", "网格"), if (isGrid) 1 else 0) { dialog, which ->
-                prefs().edit().putBoolean(Prefs.KEY_NOTES_GRID, which == 1).apply()
-                refreshPreferenceStatus()
-                dialog.dismiss()
-            }
-            .setNegativeButton("取消", null)
-            .show()
     }
 
     private fun toggleHomeQuote() {

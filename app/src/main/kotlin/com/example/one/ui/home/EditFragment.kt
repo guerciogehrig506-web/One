@@ -16,6 +16,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
@@ -102,7 +104,11 @@ class EditFragment : Fragment() {
         refreshChips()
         renderImages()
         updateWordCount()
-        etContent.doAfterTextChanged { updateWordCount() }
+        etContent.doAfterTextChanged {
+            updateWordCount()
+            keepCursorVisible()
+        }
+        applyKeyboardInsets(view)
 
         view.findViewById<View>(R.id.btnCancel).setOnClickListener { save(showToast = false) }
         view.findViewById<View>(R.id.btnSave).setOnClickListener { save(showToast = true) }
@@ -144,6 +150,44 @@ class EditFragment : Fragment() {
 
     private fun updateWordCount() {
         tvWordCount.text = "${etContent.text?.length ?: 0} 字"
+    }
+
+    /**
+     * 沉浸式窗口下系统不会自动 resize，手动消费 IME insets：
+     * 键盘弹出时给根布局底部留出键盘高度，输入框与底部工具栏就不会被遮挡。
+     */
+    private fun applyKeyboardInsets(root: View) {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            val bottomPad = (ime - bars).coerceAtLeast(0)
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottomPad)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+        // 键盘出现导致 EditText 高度变化时，把光标所在行滚动到可见区域。
+        etContent.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            keepCursorVisible()
+        }
+    }
+
+    private fun keepCursorVisible() {
+        etContent.post {
+            val layout = etContent.layout ?: return@post
+            val offset = etContent.selectionStart.coerceAtLeast(0)
+            val line = layout.getLineForOffset(offset)
+            val lineTop = layout.getLineTop(line) - etContent.totalPaddingTop
+            val lineBottom = layout.getLineBottom(line) - etContent.totalPaddingTop
+            val viewHeight = etContent.height -
+                etContent.totalPaddingTop - etContent.totalPaddingBottom
+            val visibleTop = etContent.scrollY
+            val visibleBottom = etContent.scrollY + viewHeight
+            when {
+                lineTop < visibleTop -> etContent.scrollTo(etContent.scrollX, lineTop)
+                lineBottom > visibleBottom ->
+                    etContent.scrollTo(etContent.scrollX, lineBottom - viewHeight)
+            }
+        }
     }
 
     private fun renderImages() {

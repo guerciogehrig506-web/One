@@ -17,19 +17,18 @@ import com.example.one.R
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action in SYSTEM_RESCHEDULE_ACTIONS) {
-            ReminderScheduler.schedule(context)
-            return
+        // 整个接收过程不允许抛出异常：通知已优先发出，重排失败也不能让应用闪退。
+        runCatching {
+            when {
+                intent.action in SYSTEM_RESCHEDULE_ACTIONS -> ReminderScheduler.schedule(context)
+                intent.action == ACTION_TEST_REMINDER -> send(context, isTest = true)
+                else -> {
+                    // 先发送本次通知，再安排下一天，避免重排异常影响本次提醒。
+                    send(context)
+                    ReminderScheduler.schedule(context)
+                }
+            }
         }
-
-        if (intent.action == ACTION_TEST_REMINDER) {
-            send(context, isTest = true)
-            return
-        }
-
-        // 先发送本次通知，再安排下一天，避免重排异常影响本次提醒。
-        send(context)
-        ReminderScheduler.schedule(context)
     }
 
     companion object {
